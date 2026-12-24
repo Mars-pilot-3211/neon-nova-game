@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RIVALS ARENA 3D — 1v1 FPS Шутер</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <title>RIVALS ARENA 3D — Дуэли, Магазин и Скины</title>
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <div id="gameContainer"></div>
@@ -34,27 +34,27 @@
 
   <!-- Top Duel Scoreboard -->
   <header id="hudTop" class="hud-top hidden">
-    <div class="score-pill player-side">
+    <div class="score-pill player-side" id="playerPill">
       <span class="name">ВЫ</span>
       <span class="rounds" id="playerRounds">0</span>
     </div>
     <div class="round-center">
       <span class="round-label" id="roundLabel">РАУНД 1</span>
-      <span class="bo-label">ДО 5 ПОБЕД</span>
+      <span class="bo-label" id="matchStateLabel">ДО 5 ПОБЕД</span>
     </div>
-    <div class="score-pill bot-side">
+    <div class="score-pill bot-side" id="botPill">
       <span class="rounds" id="botRounds">0</span>
       <span class="name">РИВАЛ</span>
     </div>
   </header>
 
-  <!-- Bot HP bar (shown briefly after hitting or always subtly) -->
+  <!-- Bot HP bar -->
   <div id="botBarWrap" class="bot-bar-wrap hidden">
-    <div class="bot-bar-label">РИВАЛ</div>
+    <div class="bot-bar-label">РИВАЛ • <span id="mapTag">ARENA</span></div>
     <div class="bot-bar"><div id="botHpFill" class="bot-bar-fill"></div></div>
   </div>
 
-  <!-- Bottom HUD: HP + Dash + Weapons + Ammo -->
+  <!-- Bottom HUD -->
   <footer id="hudBottom" class="hud-bottom hidden">
     <div class="vital-box">
       <div class="hp-row">
@@ -68,11 +68,7 @@
       </div>
     </div>
 
-    <div class="weapons-strip">
-      <div class="slot active" data-slot="0"><kbd>1</kbd><span>AR</span></div>
-      <div class="slot" data-slot="1"><kbd>2</kbd><span>SNIPER</span></div>
-      <div class="slot" data-slot="2"><kbd>3</kbd><span>SHOTGUN</span></div>
-    </div>
+    <div class="weapons-strip" id="weaponsStrip"></div>
 
     <div class="ammo-box">
       <div class="weapon-name" id="weaponName">ASSAULT RIFLE</div>
@@ -85,32 +81,81 @@
     </div>
   </footer>
 
-  <!-- Center Banner (Round start / Win / Lose) -->
+  <!-- Center Banner -->
   <div id="banner" class="banner hidden"></div>
 
   <!-- Start Menu -->
   <section id="startMenu" class="overlay">
-    <div class="panel">
-      <div class="badge">1v1 ARENA FPS</div>
-      <h1 class="title">RIVALS <span>ARENA</span></h1>
-      <p class="subtitle">Быстрые дуэли 1 на 1 в стиле Rivals: стрейфы, рывки, прицел и хэдшоты.</p>
+    <div class="panel wide">
+      <div class="menu-topbar">
+        <div class="badge">1v1 ARENA FPS</div>
+        <div class="coin-pill">🪙 <span id="menuCoins">500</span></div>
+      </div>
 
+      <h1 class="title">RIVALS <span>ARENA</span></h1>
+      <p class="subtitle">Выбирай карту, прокачивай арсенал, ставь скины и забирай матч-поинт!</p>
+
+      <!-- Map Selector -->
+      <div class="section-label">ВЫБЕРИ КАРТУ</div>
+      <div class="map-row" id="mapRow">
+        <button class="map-card active" data-map="arena">
+          <div class="map-preview arena-prev"></div>
+          <div class="map-title">ARENA</div>
+          <div class="map-sub">Дневная классика</div>
+        </button>
+        <button class="map-card" data-map="docks">
+          <div class="map-preview docks-prev"></div>
+          <div class="map-title">DOCKS</div>
+          <div class="map-sub">Порт на закате</div>
+        </button>
+        <button class="map-card" data-map="neon">
+          <div class="map-preview neon-prev"></div>
+          <div class="map-title">NEON</div>
+          <div class="map-sub">Кибер-ночь</div>
+        </button>
+      </div>
+
+      <!-- Difficulty -->
+      <div class="section-label">СЛОЖНОСТЬ БОТА</div>
       <div class="diff-row" id="diffRow">
         <button class="diff-btn" data-diff="easy">ЛЕГКО</button>
         <button class="diff-btn active" data-diff="normal">НОРМАЛЬНО</button>
         <button class="diff-btn" data-diff="pro">ПРО</button>
       </div>
 
-      <div class="controls-grid">
-        <div class="ctrl"><kbd>WASD</kbd><span>Движение</span></div>
-        <div class="ctrl"><kbd>МЫШЬ</kbd><span>Прицел</span></div>
-        <div class="ctrl"><kbd>ЛКМ</kbd> / <kbd>ПКМ</kbd><span>Огонь / Зум</span></div>
-        <div class="ctrl"><kbd>SPACE</kbd> / <kbd>SHIFT</kbd><span>Прыжок / Рывок</span></div>
-        <div class="ctrl"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd><span>Оружие</span></div>
-        <div class="ctrl"><kbd>R</kbd> / <kbd>ESC</kbd><span>Перезарядка / Пауза</span></div>
+      <div class="menu-actions">
+        <button id="playBtn" class="primary-btn">В БОЙ</button>
+        <button id="openShopBtn" class="secondary-btn">🛒 МАГАЗИН</button>
       </div>
 
-      <button id="playBtn" class="primary-btn">В БОЙ</button>
+      <div class="controls-mini">
+        <span><kbd>WASD</kbd> движение</span>
+        <span><kbd>ЛКМ</kbd>/<kbd>ПКМ</kbd> огонь/зум</span>
+        <span><kbd>SPACE</kbd> прыжок</span>
+        <span><kbd>SHIFT</kbd> рывок</span>
+        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> оружие</span>
+        <span><kbd>R</kbd> перезарядка</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shop Modal -->
+  <section id="shopMenu" class="overlay hidden">
+    <div class="panel shop-panel">
+      <div class="menu-topbar">
+        <div class="shop-tabs">
+          <button class="tab-btn active" data-tab="weapons">ОРУЖИЕ</button>
+          <button class="tab-btn" data-tab="skins">СКИНЫ</button>
+        </div>
+        <div class="coin-pill">🪙 <span id="shopCoins">500</span></div>
+      </div>
+
+      <div class="loadout-bar" id="loadoutBar"></div>
+      <div class="shop-grid" id="shopGrid"></div>
+
+      <div class="menu-actions">
+        <button id="closeShopBtn" class="primary-btn">ГОТОВО</button>
+      </div>
     </div>
   </section>
 
@@ -118,10 +163,10 @@
   <section id="pauseMenu" class="overlay hidden">
     <div class="panel compact">
       <h2 class="title small">ПАУЗА</h2>
-      <p class="subtitle">Нажми «Продолжить», чтобы вернуть захват мыши.</p>
+      <p class="subtitle">Нажми «Продолжить», чтобы вернуться в бой.</p>
       <div class="btn-row">
         <button id="resumeBtn" class="primary-btn">ПРОДОЛЖИТЬ</button>
-        <button id="restartBtn" class="secondary-btn">ЗАНОВО</button>
+        <button id="toMenuBtn" class="secondary-btn">В МЕНЮ</button>
       </div>
     </div>
   </section>
@@ -134,13 +179,16 @@
       <div class="stats">
         <div class="stat"><span class="label">СЧЁТ</span><span class="value" id="endScore">5 : 2</span></div>
         <div class="stat"><span class="label">ХЭДШОТЫ</span><span class="value accent" id="endHeadshots">0</span></div>
-        <div class="stat"><span class="label">УРОН</span><span class="value" id="endDamage">0</span></div>
+        <div class="stat"><span class="label">НАГРАДА</span><span class="value gold" id="endReward">+100</span></div>
       </div>
-      <button id="rematchBtn" class="primary-btn">РЕВАНШ</button>
+      <div class="btn-row">
+        <button id="rematchBtn" class="primary-btn">РЕВАНШ</button>
+        <button id="endMenuBtn" class="secondary-btn">МЕНЮ / МАГАЗИН</button>
+      </div>
     </div>
   </section>
 
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-  <script src="game.js?v=3"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>
