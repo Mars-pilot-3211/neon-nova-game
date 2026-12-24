@@ -3,6 +3,11 @@
     container: document.getElementById("gameContainer"),
     scope: document.getElementById("scopeOverlay"),
     damageFlash: document.getElementById("damageFlash"),
+    abilityAura: document.getElementById("abilityAura"),
+    shieldPill: document.getElementById("shieldPill"),
+    shieldText: document.getElementById("shieldText"),
+    invisPill: document.getElementById("invisPill"),
+    invisText: document.getElementById("invisText"),
     crosshair: document.getElementById("crosshair"),
     hitmarker: document.getElementById("hitmarker"),
     feed: document.getElementById("feed"),
@@ -592,6 +597,7 @@
     x: 0, y: 0, z: 17.5, vy: 0, yaw: 0, pitch: 0,
     hp: 100, maxHp: 100, grounded: true, jumpsLeft: 2,
     slideTime: 0, slideCd: 0, slideVx: 0, slideVz: 0,
+    shieldTime: 0, shieldCd: 0, invisTime: 0, invisCd: 0,
     equipAnim: 0,
     dashCd: 0, dashTime: 0, dashVx: 0, dashVz: 0,
     slotIdx: 0, ammo: [25, 5, 6, 1],
@@ -732,6 +738,11 @@
           0.09
         );
       } else if (msg.type === "hit") {
+        if (player.shieldTime > 0) {
+          sfx.hit();
+          pushFeed("ЩИТ ЗАБЛОКИРОВАЛ!", "head");
+          return;
+        }
         player.hp = Math.max(0, player.hp - msg.dmg);
         ui.damageFlash.style.opacity = "0.9";
         setTimeout(() => (ui.damageFlash.style.opacity = "0"), 140);
@@ -827,6 +838,10 @@
     player.pitch = 0;
     player.hp = player.maxHp; player.dashCd = 0; player.dashTime = 0;
     player.slideTime = 0; player.slideCd = 0; player.jumpsLeft = 2;
+    player.shieldTime = 0; player.shieldCd = 0; player.invisTime = 0; player.invisCd = 0;
+    ui.abilityAura.classList.add("hidden"); ui.abilityAura.classList.remove("shield", "invis");
+    vmBodyMat.transparent = false; vmBodyMat.opacity = 1;
+    vmAccentMat.transparent = false; vmAccentMat.opacity = 1;
     player.fireCd = 0; player.reloadTimer = 0; player.ads = false;
     player.ammo = save.loadout.map((id) => (WEAPON_CATALOG[id] || WEAPON_CATALOG.ar).mag);
     camera.rotation.order = "YXZ"; camera.rotation.set(0, 0, 0);
@@ -1203,7 +1218,7 @@
     const dir = target.clone().sub(origin).normalize();
     raycaster.set(origin, dir);
     const obstacles = raycaster.intersectObjects(mapMeshes, false);
-    const canSee = !obstacles.length || obstacles[0].distance > dist - 0.5;
+    const canSee = player.invisTime <= 0 && (!obstacles.length || obstacles[0].distance > dist - 0.5);
 
     bot.strafeTimer -= dt;
     if (bot.strafeTimer <= 0) { bot.strafeTimer = 0.7 + Math.random() * 1.1; bot.strafeDir = Math.random() < 0.5 ? -1 : 1; }
@@ -1226,11 +1241,16 @@
         if (!hit) { end.x += (Math.random() - 0.5) * 3.2; end.y += (Math.random() - 0.5) * 1.6; }
         addTracer(start, end, 0xf43f5e, 0.1);
         if (hit) {
-          player.hp = Math.max(0, player.hp - cfg.dmg);
-          ui.damageFlash.style.opacity = "0.9";
-          setTimeout(() => (ui.damageFlash.style.opacity = "0"), 140);
-          sfx.hurt(); updateHUD();
-          if (player.hp <= 0) finishRound(false);
+          if (player.shieldTime > 0) {
+            sfx.hit();
+            pushFeed("ЩИТ ЗАБЛОКИРОВАЛ!", "head");
+          } else {
+            player.hp = Math.max(0, player.hp - cfg.dmg);
+            ui.damageFlash.style.opacity = "0.9";
+            setTimeout(() => (ui.damageFlash.style.opacity = "0"), 140);
+            sfx.hurt(); updateHUD();
+            if (player.hp <= 0) finishRound(false);
+          }
         }
       }
     } else bot.seeTime = Math.max(0, bot.seeTime - dt * 1.5);
@@ -1401,6 +1421,14 @@
     if (e.code === "Digit3") selectSlot(2);
     if (e.code === "Digit4") selectSlot(3);
     if (e.code === "KeyR") startReload();
+    if (mode !== "split" && e.code === "KeyE" && player.shieldCd <= 0) {
+      player.shieldTime = 3.5; player.shieldCd = 10;
+      sfx.buy(); pushFeed("🛡 ЩИТ АКТИВИРОВАН", "head");
+    }
+    if (mode !== "split" && e.code === "KeyQ" && player.invisCd <= 0) {
+      player.invisTime = 3.5; player.invisCd = 12;
+      sfx.dash(); pushFeed("👻 НЕВИДИМОСТЬ", "");
+    }
     if (e.code === "KeyC" && mode === "split") selectSlot((player.slotIdx + 1) % 4);
     if (e.code === "KeyM" && mode === "split") bot.slotIdx = (bot.slotIdx + 1) % 4;
     if (e.code === "KeyU" && mode === "split") {
@@ -1484,6 +1512,23 @@
       player.fireCd = Math.max(0, player.fireCd - dt);
       player.dashCd = Math.max(0, player.dashCd - dt);
       player.slideCd = Math.max(0, player.slideCd - dt);
+      player.shieldTime = Math.max(0, player.shieldTime - dt);
+      player.shieldCd = Math.max(0, player.shieldCd - dt);
+      player.invisTime = Math.max(0, player.invisTime - dt);
+      player.invisCd = Math.max(0, player.invisCd - dt);
+
+      // Visual & HUD update for Shield (E) and Invis (Q)
+      ui.abilityAura.classList.toggle("hidden", player.shieldTime <= 0 && player.invisTime <= 0);
+      ui.abilityAura.classList.toggle("shield", player.shieldTime > 0);
+      ui.abilityAura.classList.toggle("invis", player.invisTime > 0 && player.shieldTime <= 0);
+      const isInvis = player.invisTime > 0;
+      vmBodyMat.transparent = isInvis; vmBodyMat.opacity = isInvis ? 0.35 : 1;
+      vmAccentMat.transparent = isInvis; vmAccentMat.opacity = isInvis ? 0.35 : 1;
+
+      ui.shieldPill.className = `ab-pill ${player.shieldTime > 0 ? "active" : player.shieldCd <= 0 ? "ready" : ""}`;
+      ui.shieldText.textContent = player.shieldTime > 0 ? `${Math.ceil(player.shieldTime)}с` : player.shieldCd > 0 ? `${Math.ceil(player.shieldCd)}с` : "ЩИТ";
+      ui.invisPill.className = `ab-pill ${player.invisTime > 0 ? "active" : player.invisCd <= 0 ? "ready" : ""}`;
+      ui.invisText.textContent = player.invisTime > 0 ? `${Math.ceil(player.invisTime)}с` : player.invisCd > 0 ? `${Math.ceil(player.invisCd)}с` : "ИНВИЗ";
       player.equipAnim = Math.max(0, player.equipAnim - dt);
       player.recoilKick = Math.max(0, player.recoilKick - dt * 0.85);
       player.slashAnim = Math.max(0, player.slashAnim - dt);

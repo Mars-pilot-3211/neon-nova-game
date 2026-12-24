@@ -37,6 +37,25 @@ canvas { display: block; width: 100%; height: 100%; }
   background: radial-gradient(circle, transparent 48%, rgba(244, 63, 94, 0.58) 100%);
   opacity: 0; transition: opacity 0.12s ease; z-index: 6;
 }
+.ability-aura {
+  position: fixed; inset: 0; pointer-events: none; z-index: 5; transition: opacity 0.2s ease;
+}
+.ability-aura.shield {
+  box-shadow: inset 0 0 80px rgba(34, 211, 238, 0.55);
+  border: 3px solid rgba(34, 211, 238, 0.65);
+}
+.ability-aura.invis {
+  box-shadow: inset 0 0 90px rgba(168, 85, 247, 0.55);
+  background: rgba(88, 28, 135, 0.14);
+}
+.abilities-row { display: flex; gap: 6px; margin-top: 8px; }
+.ab-pill {
+  flex: 1; font-size: 10px; font-weight: 900; padding: 4px 6px; border-radius: 8px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
+  color: var(--muted); display: flex; align-items: center; gap: 4px; justify-content: center;
+}
+.ab-pill.ready { border-color: rgba(34, 211, 238, 0.5); color: #fff; background: rgba(34, 211, 238, 0.14); }
+.ab-pill.active { border-color: var(--gold); color: var(--gold); background: rgba(250, 204, 21, 0.18); }
 .dmg-layer { position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden; }
 .dmg-pop {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
