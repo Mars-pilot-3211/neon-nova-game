@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RIVALS 3D — Дуэли, Полигон, Ключи и Кейсы</title>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div id="gameContainer"></div>
@@ -97,6 +97,21 @@
     </div>
   </footer>
 
+  <!-- Split-Screen Overlay UI -->
+  <div id="splitUI" class="split-ui hidden">
+    <div class="split-divider"></div>
+    <div class="split-crosshair left"></div>
+    <div class="split-crosshair right"></div>
+    <div class="split-hud p1">
+      <div class="split-hp-line"><span id="p1HpText">100</span> HP • <span id="p1Weapon">AR</span> • <span id="p1Ammo">25</span></div>
+      <div class="split-keys">WASD: ход • Q/E: поворот • F: огонь • R: перезаряд • C: пушка • Shift: рывок</div>
+    </div>
+    <div class="split-hud p2">
+      <div class="split-hp-line"><span id="p2HpText">100</span> HP • <span id="p2Weapon">AR</span> • <span id="p2Ammo">25</span></div>
+      <div class="split-keys">↑↓←→: ход • J/L: поворот • K/Enter: огонь • U: перезаряд • M: пушка • O: рывок</div>
+    </div>
+  </div>
+
   <!-- Center Banner -->
   <div id="banner" class="banner hidden"></div>
 
@@ -143,7 +158,8 @@
       </div>
 
       <div class="menu-actions">
-        <button id="playBtn" class="primary-btn">⚔️ ДУЭЛЬ 1v1</button>
+        <button id="playBtn" class="primary-btn">⚔️ vs БОТ</button>
+        <button id="splitBtn" class="split-btn">👥 1v1 НА ДВОИХ</button>
         <button id="rangeBtn" class="range-btn">🎯 ПОЛИГОН</button>
         <button id="openShopBtn" class="secondary-btn">🛒 МАГАЗИН</button>
       </div>
@@ -210,6 +226,6 @@
   </section>
 
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-  <script src="game.js?v=5"></script>
+  <script src="game.js?v=6"></script>
 </body>
 </html>
