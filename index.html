@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON NOVA — Космический шутер</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <canvas id="game" aria-label="NEON NOVA game canvas"></canvas>
+
+    <!-- HUD -->
+    <header class="hud" id="hud">
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="label">СЧЁТ</span>
+          <span class="value" id="score">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="label">РЕКОРД</span>
+          <span class="value accent" id="best">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="label">ВОЛНА</span>
+          <span class="value" id="wave">1</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="hud-card combo-card" id="comboCard">
+          <span class="label">КОМБО</span>
+          <span class="value gold" id="combo">x1</span>
+        </div>
+        <div class="hud-card lives-card">
+          <span class="label">ЖИЗНИ</span>
+          <div class="hearts" id="lives" aria-label="Lives"></div>
+        </div>
+        <button class="icon-btn" id="soundBtn" title="Звук (M)" aria-label="Toggle sound">🔊</button>
+        <button class="icon-btn" id="pauseBtn" title="Пауза (P)" aria-label="Pause game">⏸</button>
+      </div>
+    </header>
+
+    <!-- Power-up status bar -->
+    <div class="buffs" id="buffs"></div>
+
+    <!-- Start overlay -->
+    <section class="overlay" id="startOverlay">
+      <div class="panel">
+        <div class="badge">ARCADE SHOOTER</div>
+        <h1 class="title">NEON <span>NOVA</span></h1>
+        <p class="subtitle">Уничтожай волны врагов, собирай усиления, держи комбо и побеждай боссов.</p>
+
+        <div class="controls-grid">
+          <div class="ctrl"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd><span>Движение</span></div>
+          <div class="ctrl"><kbd>ПРОБЕЛ</kbd> / <span>Мышь</span><span>Стрельба</span></div>
+          <div class="ctrl"><kbd>SHIFT</kbd> / <kbd>ПКМ</kbd><span>Рывок</span></div>
+          <div class="ctrl"><kbd>P</kbd><span>Пауза</span></div>
+        </div>
+
+        <button class="primary-btn" id="startBtn">ИГРАТЬ</button>
+        <p class="tip">Поддерживается управление мышью и на телефоне (касание).</p>
+      </div>
+    </section>
+
+    <!-- Pause overlay -->
+    <section class="overlay hidden" id="pauseOverlay">
+      <div class="panel compact">
+        <h2 class="title small">ПАУЗА</h2>
+        <div class="btn-row">
+          <button class="primary-btn" id="resumeBtn">ПРОДОЛЖИТЬ</button>
+          <button class="secondary-btn" id="restartFromPauseBtn">ЗАНОВО</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game over overlay -->
+    <section class="overlay hidden" id="gameOverOverlay">
+      <div class="panel compact">
+        <div class="badge danger" id="endBadge">МИССИЯ ПРОВАЛЕНА</div>
+        <h2 class="title small">GAME <span>OVER</span></h2>
+        <div class="stats">
+          <div class="stat">
+            <span class="label">СЧЁТ</span>
+            <span class="value" id="finalScore">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">РЕКОРД</span>
+            <span class="value accent" id="finalBest">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">ВОЛНА</span>
+            <span class="value" id="finalWave">1</span>
+          </div>
+        </div>
+        <button class="primary-btn" id="restartBtn">ИГРАТЬ СНОВА</button>
+      </div>
+    </section>
+
+    <!-- Wave banner -->
+    <div class="wave-banner hidden" id="waveBanner">ВОЛНА 1</div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
