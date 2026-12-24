@@ -2,105 +2,145 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>NEON NOVA — Космический шутер</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RIVALS ARENA 3D — 1v1 FPS Шутер</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="game-shell">
-    <canvas id="game" aria-label="NEON NOVA game canvas"></canvas>
+  <div id="gameContainer"></div>
 
-    <!-- HUD -->
-    <header class="hud" id="hud">
-      <div class="hud-group">
-        <div class="hud-card">
-          <span class="label">СЧЁТ</span>
-          <span class="value" id="score">0</span>
-        </div>
-        <div class="hud-card">
-          <span class="label">РЕКОРД</span>
-          <span class="value accent" id="best">0</span>
-        </div>
-        <div class="hud-card">
-          <span class="label">ВОЛНА</span>
-          <span class="value" id="wave">1</span>
-        </div>
-      </div>
-
-      <div class="hud-group hud-right">
-        <div class="hud-card combo-card" id="comboCard">
-          <span class="label">КОМБО</span>
-          <span class="value gold" id="combo">x1</span>
-        </div>
-        <div class="hud-card lives-card">
-          <span class="label">ЖИЗНИ</span>
-          <div class="hearts" id="lives" aria-label="Lives"></div>
-        </div>
-        <button class="icon-btn" id="soundBtn" title="Звук (M)" aria-label="Toggle sound">🔊</button>
-        <button class="icon-btn" id="pauseBtn" title="Пауза (P)" aria-label="Pause game">⏸</button>
-      </div>
-    </header>
-
-    <!-- Power-up status bar -->
-    <div class="buffs" id="buffs"></div>
-
-    <!-- Start overlay -->
-    <section class="overlay" id="startOverlay">
-      <div class="panel">
-        <div class="badge">ARCADE SHOOTER</div>
-        <h1 class="title">NEON <span>NOVA</span></h1>
-        <p class="subtitle">Уничтожай волны врагов, собирай усиления, держи комбо и побеждай боссов.</p>
-
-        <div class="controls-grid">
-          <div class="ctrl"><kbd>WASD</kbd> / <kbd>↑↓←→</kbd><span>Движение</span></div>
-          <div class="ctrl"><kbd>ПРОБЕЛ</kbd> / <span>Мышь</span><span>Стрельба</span></div>
-          <div class="ctrl"><kbd>SHIFT</kbd> / <kbd>ПКМ</kbd><span>Рывок</span></div>
-          <div class="ctrl"><kbd>P</kbd><span>Пауза</span></div>
-        </div>
-
-        <button class="primary-btn" id="startBtn">ИГРАТЬ</button>
-        <p class="tip">Поддерживается управление мышью и на телефоне (касание).</p>
-      </div>
-    </section>
-
-    <!-- Pause overlay -->
-    <section class="overlay hidden" id="pauseOverlay">
-      <div class="panel compact">
-        <h2 class="title small">ПАУЗА</h2>
-        <div class="btn-row">
-          <button class="primary-btn" id="resumeBtn">ПРОДОЛЖИТЬ</button>
-          <button class="secondary-btn" id="restartFromPauseBtn">ЗАНОВО</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Game over overlay -->
-    <section class="overlay hidden" id="gameOverOverlay">
-      <div class="panel compact">
-        <div class="badge danger" id="endBadge">МИССИЯ ПРОВАЛЕНА</div>
-        <h2 class="title small">GAME <span>OVER</span></h2>
-        <div class="stats">
-          <div class="stat">
-            <span class="label">СЧЁТ</span>
-            <span class="value" id="finalScore">0</span>
-          </div>
-          <div class="stat">
-            <span class="label">РЕКОРД</span>
-            <span class="value accent" id="finalBest">0</span>
-          </div>
-          <div class="stat">
-            <span class="label">ВОЛНА</span>
-            <span class="value" id="finalWave">1</span>
-          </div>
-        </div>
-        <button class="primary-btn" id="restartBtn">ИГРАТЬ СНОВА</button>
-      </div>
-    </section>
-
-    <!-- Wave banner -->
-    <div class="wave-banner hidden" id="waveBanner">ВОЛНА 1</div>
+  <!-- Scope overlay for Sniper ADS -->
+  <div id="scopeOverlay" class="scope hidden">
+    <div class="scope-ring"></div>
+    <div class="scope-line h"></div>
+    <div class="scope-line v"></div>
   </div>
 
+  <!-- Damage vignette -->
+  <div id="damageFlash" class="damage-flash"></div>
+
+  <!-- Crosshair + Hitmarker -->
+  <div id="crosshair" class="crosshair hidden">
+    <span class="ch top"></span>
+    <span class="ch bottom"></span>
+    <span class="ch left"></span>
+    <span class="ch right"></span>
+    <span class="ch dot"></span>
+  </div>
+  <div id="hitmarker" class="hitmarker hidden"></div>
+
+  <!-- Kill / Event feed -->
+  <div id="feed" class="feed"></div>
+
+  <!-- Top Duel Scoreboard -->
+  <header id="hudTop" class="hud-top hidden">
+    <div class="score-pill player-side">
+      <span class="name">ВЫ</span>
+      <span class="rounds" id="playerRounds">0</span>
+    </div>
+    <div class="round-center">
+      <span class="round-label" id="roundLabel">РАУНД 1</span>
+      <span class="bo-label">ДО 5 ПОБЕД</span>
+    </div>
+    <div class="score-pill bot-side">
+      <span class="rounds" id="botRounds">0</span>
+      <span class="name">РИВАЛ</span>
+    </div>
+  </header>
+
+  <!-- Bot HP bar (shown briefly after hitting or always subtly) -->
+  <div id="botBarWrap" class="bot-bar-wrap hidden">
+    <div class="bot-bar-label">РИВАЛ</div>
+    <div class="bot-bar"><div id="botHpFill" class="bot-bar-fill"></div></div>
+  </div>
+
+  <!-- Bottom HUD: HP + Dash + Weapons + Ammo -->
+  <footer id="hudBottom" class="hud-bottom hidden">
+    <div class="vital-box">
+      <div class="hp-row">
+        <span class="hp-num" id="playerHpText">100</span>
+        <span class="hp-tag">HP</span>
+      </div>
+      <div class="bar"><div id="playerHpFill" class="bar-fill hp"></div></div>
+      <div class="dash-row">
+        <span class="dash-tag">РЫВОК [SHIFT]</span>
+        <div class="bar thin"><div id="dashFill" class="bar-fill dash"></div></div>
+      </div>
+    </div>
+
+    <div class="weapons-strip">
+      <div class="slot active" data-slot="0"><kbd>1</kbd><span>AR</span></div>
+      <div class="slot" data-slot="1"><kbd>2</kbd><span>SNIPER</span></div>
+      <div class="slot" data-slot="2"><kbd>3</kbd><span>SHOTGUN</span></div>
+    </div>
+
+    <div class="ammo-box">
+      <div class="weapon-name" id="weaponName">ASSAULT RIFLE</div>
+      <div class="ammo-row">
+        <span class="ammo-cur" id="ammoCur">25</span>
+        <span class="ammo-sep">/</span>
+        <span class="ammo-max" id="ammoMax">25</span>
+      </div>
+      <div class="reload-hint" id="reloadHint">R — ПЕРЕЗАРЯДКА</div>
+    </div>
+  </footer>
+
+  <!-- Center Banner (Round start / Win / Lose) -->
+  <div id="banner" class="banner hidden"></div>
+
+  <!-- Start Menu -->
+  <section id="startMenu" class="overlay">
+    <div class="panel">
+      <div class="badge">1v1 ARENA FPS</div>
+      <h1 class="title">RIVALS <span>ARENA</span></h1>
+      <p class="subtitle">Быстрые дуэли 1 на 1 в стиле Rivals: стрейфы, рывки, прицел и хэдшоты.</p>
+
+      <div class="diff-row" id="diffRow">
+        <button class="diff-btn" data-diff="easy">ЛЕГКО</button>
+        <button class="diff-btn active" data-diff="normal">НОРМАЛЬНО</button>
+        <button class="diff-btn" data-diff="pro">ПРО</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl"><kbd>WASD</kbd><span>Движение</span></div>
+        <div class="ctrl"><kbd>МЫШЬ</kbd><span>Прицел</span></div>
+        <div class="ctrl"><kbd>ЛКМ</kbd> / <kbd>ПКМ</kbd><span>Огонь / Зум</span></div>
+        <div class="ctrl"><kbd>SPACE</kbd> / <kbd>SHIFT</kbd><span>Прыжок / Рывок</span></div>
+        <div class="ctrl"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd><span>Оружие</span></div>
+        <div class="ctrl"><kbd>R</kbd> / <kbd>ESC</kbd><span>Перезарядка / Пауза</span></div>
+      </div>
+
+      <button id="playBtn" class="primary-btn">В БОЙ</button>
+    </div>
+  </section>
+
+  <!-- Pause Overlay -->
+  <section id="pauseMenu" class="overlay hidden">
+    <div class="panel compact">
+      <h2 class="title small">ПАУЗА</h2>
+      <p class="subtitle">Нажми «Продолжить», чтобы вернуть захват мыши.</p>
+      <div class="btn-row">
+        <button id="resumeBtn" class="primary-btn">ПРОДОЛЖИТЬ</button>
+        <button id="restartBtn" class="secondary-btn">ЗАНОВО</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Match Over Overlay -->
+  <section id="endMenu" class="overlay hidden">
+    <div class="panel compact">
+      <div class="badge" id="endBadge">МАТЧ ОКОНЧЕН</div>
+      <h2 class="title small" id="endTitle">ПОБЕДА!</h2>
+      <div class="stats">
+        <div class="stat"><span class="label">СЧЁТ</span><span class="value" id="endScore">5 : 2</span></div>
+        <div class="stat"><span class="label">ХЭДШОТЫ</span><span class="value accent" id="endHeadshots">0</span></div>
+        <div class="stat"><span class="label">УРОН</span><span class="value" id="endDamage">0</span></div>
+      </div>
+      <button id="rematchBtn" class="primary-btn">РЕВАНШ</button>
+    </div>
+  </section>
+
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
