@@ -8,6 +8,8 @@
     shieldText: document.getElementById("shieldText"),
     invisPill: document.getElementById("invisPill"),
     invisText: document.getElementById("invisText"),
+    nadePill: document.getElementById("nadePill"),
+    nadeText: document.getElementById("nadeText"),
     crosshair: document.getElementById("crosshair"),
     hitmarker: document.getElementById("hitmarker"),
     feed: document.getElementById("feed"),
@@ -546,9 +548,10 @@
   scene.add(p1Group);
   const p1HitMeshes = [p1Head, p1Torso, p1Legs];
 
-  // --- Tracers & 3D Hit Sparks ---
+  // --- Tracers, Sparks & Grenades ---
   const tracers = [];
   const sparks = [];
+  const grenades = [];
   function addTracer(start, end, color = 0xfef08a, life = 0.085) {
     const geo = new THREE.BufferGeometry().setFromPoints([start, end]);
     const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95 });
@@ -597,7 +600,7 @@
     x: 0, y: 0, z: 17.5, vy: 0, yaw: 0, pitch: 0,
     hp: 100, maxHp: 100, grounded: true, jumpsLeft: 2,
     slideTime: 0, slideCd: 0, slideVx: 0, slideVz: 0,
-    shieldTime: 0, shieldCd: 0, invisTime: 0, invisCd: 0,
+    shieldTime: 0, shieldCd: 0, invisTime: 0, invisCd: 0, nadeCd: 0,
     equipAnim: 0,
     dashCd: 0, dashTime: 0, dashVx: 0, dashVz: 0,
     slotIdx: 0, ammo: [25, 5, 6, 1],
@@ -838,7 +841,7 @@
     player.pitch = 0;
     player.hp = player.maxHp; player.dashCd = 0; player.dashTime = 0;
     player.slideTime = 0; player.slideCd = 0; player.jumpsLeft = 2;
-    player.shieldTime = 0; player.shieldCd = 0; player.invisTime = 0; player.invisCd = 0;
+    player.shieldTime = 0; player.shieldCd = 0; player.invisTime = 0; player.invisCd = 0; player.nadeCd = 0;
     ui.abilityAura.classList.add("hidden"); ui.abilityAura.classList.remove("shield", "invis");
     vmBodyMat.transparent = false; vmBodyMat.opacity = 1;
     vmAccentMat.transparent = false; vmAccentMat.opacity = 1;
@@ -1104,6 +1107,73 @@
 
   // --- Combat ---
   const raycaster = new THREE.Raycaster();
+  function throwGrenade() {
+    if (player.nadeCd > 0) return;
+    player.nadeCd = 7;
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    );
+    const dir = new THREE.Vector3(0, 0.22, -1).normalize().applyEuler(camera.rotation);
+    mesh.position.copy(camera.position).add(dir.clone().multiplyScalar(0.7));
+    scene.add(mesh);
+    grenades.push({ mesh, vx: dir.x * 22, vy: dir.y * 22 + 3.5, vz: dir.z * 22, fuse: 1.15 });
+    sfx.dash();
+  }
+
+  function updateGrenades(dt) {
+    for (let i = grenades.length - 1; i >= 0; i--) {
+      const g = grenades[i];
+      g.fuse -= dt;
+      g.vy -= 20 * dt;
+      g.mesh.position.x += g.vx * dt;
+      g.mesh.position.y += g.vy * dt;
+      g.mesh.position.z += g.vz * dt;
+      if (g.mesh.position.y < 0.2) {
+        g.mesh.position.y = 0.2;
+        g.vy *= -0.45; g.vx *= 0.72; g.vz *= 0.72;
+      }
+      if (Math.abs(g.mesh.position.x) > ARENA_HALF - 0.5) g.vx *= -0.6;
+      if (Math.abs(g.mesh.position.z) > ARENA_HALF - 0.5) g.vz *= -0.6;
+      if (g.fuse <= 0) {
+        const pos = g.mesh.position.clone();
+        scene.remove(g.mesh);
+        grenades.splice(i, 1);
+        addSparks(pos, 0xf43f5e, 18);
+        addSparks(pos, 0xfacc15, 12);
+        tone(140, 32, 0.35, "sawtooth", 0.16);
+        const radius = 7.5;
+        if (mode === "range") {
+          for (const t of rangeTargets) {
+            if (t.hp > 0) {
+              const d = pos.distanceTo(t.group.position);
+              if (d < radius) {
+                const dmg = Math.round(95 * (1 - d / radius));
+                t.hp -= dmg;
+                showDmgPopup(dmg, false);
+                if (t.hp <= 0) { rangeHitsCount += 1; t.group.visible = false; t.respawn = 1.1; }
+              }
+            }
+          }
+        } else if (bot.hp > 0) {
+          const bPos = new THREE.Vector3(bot.x, bot.y + 1.2, bot.z);
+          const d = pos.distanceTo(bPos);
+          if (d < radius) {
+            const dmg = Math.max(15, Math.round(90 * (1 - d / radius)));
+            bot.hp = Math.max(0, bot.hp - dmg);
+            bot.flashTimer = 0.18;
+            showHitmarker(false);
+            showDmgPopup(dmg, true);
+            pushFeed(`💥 ВЗРЫВ -${dmg}`, "head");
+            if (mode === "online" && conn && conn.open) conn.send({ type: "hit", dmg, isHead: false });
+            if ((mode === "duel" || mode === "split") && bot.hp <= 0) finishRound(true);
+            updateHUD();
+          }
+        }
+      }
+    }
+  }
+
   function firePlayerWeapon() {
     const w = getLoadoutWeapon(player.slotIdx);
     const sk = getSkin();
@@ -1429,6 +1499,7 @@
       player.invisTime = 3.5; player.invisCd = 12;
       sfx.dash(); pushFeed("👻 НЕВИДИМОСТЬ", "");
     }
+    if (e.code === "KeyG") throwGrenade();
     if (e.code === "KeyC" && mode === "split") selectSlot((player.slotIdx + 1) % 4);
     if (e.code === "KeyM" && mode === "split") bot.slotIdx = (bot.slotIdx + 1) % 4;
     if (e.code === "KeyU" && mode === "split") {
@@ -1516,6 +1587,8 @@
       player.shieldCd = Math.max(0, player.shieldCd - dt);
       player.invisTime = Math.max(0, player.invisTime - dt);
       player.invisCd = Math.max(0, player.invisCd - dt);
+      player.nadeCd = Math.max(0, player.nadeCd - dt);
+      updateGrenades(dt);
 
       // Visual & HUD update for Shield (E) and Invis (Q)
       ui.abilityAura.classList.toggle("hidden", player.shieldTime <= 0 && player.invisTime <= 0);
@@ -1529,6 +1602,8 @@
       ui.shieldText.textContent = player.shieldTime > 0 ? `${Math.ceil(player.shieldTime)}с` : player.shieldCd > 0 ? `${Math.ceil(player.shieldCd)}с` : "ЩИТ";
       ui.invisPill.className = `ab-pill ${player.invisTime > 0 ? "active" : player.invisCd <= 0 ? "ready" : ""}`;
       ui.invisText.textContent = player.invisTime > 0 ? `${Math.ceil(player.invisTime)}с` : player.invisCd > 0 ? `${Math.ceil(player.invisCd)}с` : "ИНВИЗ";
+      ui.nadePill.className = `ab-pill ${player.nadeCd <= 0 ? "ready" : ""}`;
+      ui.nadeText.textContent = player.nadeCd > 0 ? `${Math.ceil(player.nadeCd)}с` : "ГРАНАТА";
       player.equipAnim = Math.max(0, player.equipAnim - dt);
       player.recoilKick = Math.max(0, player.recoilKick - dt * 0.85);
       player.slashAnim = Math.max(0, player.slashAnim - dt);
