@@ -143,7 +143,7 @@
     loadout: ["ar", "sniper", "shotgun", "knife"],
     ownedSkins: ["classic"],
     activeSkin: "classic",
-    selectedMap: "arena",
+    selectedMap: "neon",
   };
   let save;
   try {

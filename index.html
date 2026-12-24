@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RIVALS 3D — Дуэли, Полигон, Ключи и Кейсы</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <title>RIVALS NEON — 3D Арена-шутер 1v1</title>
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div id="gameContainer"></div>
@@ -120,20 +120,25 @@
   <section id="startMenu" class="overlay">
     <div class="panel wide">
       <div class="menu-topbar">
-        <div class="badge">RIVALS 1v1</div>
+        <div class="badge">RIVALS NEON • 1v1</div>
         <div class="currency-group">
           <div class="streak-pill" title="Серия побед">🔥 <span id="menuStreak">0</span></div>
           <div class="key-pill" title="Ключи">🔑 <span id="menuKeys">120</span></div>
         </div>
       </div>
 
-      <h1 class="title">RIVALS <span>ARENA</span></h1>
-      <p class="subtitle">Дуэли 1v1, ключи, оружейный магазин, кейсы со скинами и полигон для разминки.</p>
+      <h1 class="title">RIVALS <span>NEON</span></h1>
+      <p class="subtitle">Неоновые дуэли 1v1 до 5 побед: способности, полигон, ключи и кейсы.</p>
 
       <!-- Map Selector -->
       <div class="section-label">ВЫБЕРИ КАРТУ</div>
       <div class="map-row" id="mapRow">
-        <button class="map-card active" data-map="arena">
+        <button class="map-card active" data-map="neon">
+          <div class="map-preview neon-prev"></div>
+          <div class="map-title">NEON</div>
+          <div class="map-sub">Кибер-арена</div>
+        </button>
+        <button class="map-card" data-map="arena">
           <div class="map-preview arena-prev"></div>
           <div class="map-title">ARENA</div>
           <div class="map-sub">Классика 1v1</div>
@@ -142,11 +147,6 @@
           <div class="map-preview docks-prev"></div>
           <div class="map-title">DOCKS</div>
           <div class="map-sub">Порт на закате</div>
-        </button>
-        <button class="map-card" data-map="neon">
-          <div class="map-preview neon-prev"></div>
-          <div class="map-title">NEON</div>
-          <div class="map-sub">Кибер-ночь</div>
         </button>
       </div>
 
@@ -257,6 +257,6 @@
 
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="game.js?v=7"></script>
+  <script src="game.js?v=8"></script>
 </body>
 </html>
