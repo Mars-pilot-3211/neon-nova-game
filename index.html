@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RIVALS ARENA 3D — Дуэли, Магазин и Скины</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <title>RIVALS 3D — Дуэли, Полигон, Ключи и Кейсы</title>
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div id="gameContainer"></div>
@@ -48,6 +48,22 @@
     </div>
   </header>
 
+  <!-- Training Range HUD -->
+  <header id="rangeHud" class="hud-top hidden">
+    <div class="score-pill player-side">
+      <span class="name">МИШЕНИ</span>
+      <span class="rounds" id="rangeHits">0</span>
+    </div>
+    <div class="round-center">
+      <span class="round-label">ПОЛИГОН (ТРЕНИРОВКА)</span>
+      <span class="bo-label">ESC — МЕНЮ / ПАУЗА</span>
+    </div>
+    <div class="score-pill gold-side">
+      <span class="name">ХЭДШОТЫ</span>
+      <span class="rounds" id="rangeHeads">0</span>
+    </div>
+  </header>
+
   <!-- Bot HP bar -->
   <div id="botBarWrap" class="bot-bar-wrap hidden">
     <div class="bot-bar-label">РИВАЛ • <span id="mapTag">ARENA</span></div>
@@ -88,12 +104,15 @@
   <section id="startMenu" class="overlay">
     <div class="panel wide">
       <div class="menu-topbar">
-        <div class="badge">1v1 ARENA FPS</div>
-        <div class="coin-pill">🪙 <span id="menuCoins">500</span></div>
+        <div class="badge">RIVALS 1v1</div>
+        <div class="currency-group">
+          <div class="streak-pill" title="Серия побед">🔥 <span id="menuStreak">0</span></div>
+          <div class="key-pill" title="Ключи">🔑 <span id="menuKeys">120</span></div>
+        </div>
       </div>
 
       <h1 class="title">RIVALS <span>ARENA</span></h1>
-      <p class="subtitle">Выбирай карту, прокачивай арсенал, ставь скины и забирай матч-поинт!</p>
+      <p class="subtitle">Дуэли 1v1, ключи, оружейный магазин, кейсы со скинами и полигон для разминки.</p>
 
       <!-- Map Selector -->
       <div class="section-label">ВЫБЕРИ КАРТУ</div>
@@ -101,7 +120,7 @@
         <button class="map-card active" data-map="arena">
           <div class="map-preview arena-prev"></div>
           <div class="map-title">ARENA</div>
-          <div class="map-sub">Дневная классика</div>
+          <div class="map-sub">Классика 1v1</div>
         </button>
         <button class="map-card" data-map="docks">
           <div class="map-preview docks-prev"></div>
@@ -124,7 +143,8 @@
       </div>
 
       <div class="menu-actions">
-        <button id="playBtn" class="primary-btn">В БОЙ</button>
+        <button id="playBtn" class="primary-btn">⚔️ ДУЭЛЬ 1v1</button>
+        <button id="rangeBtn" class="range-btn">🎯 ПОЛИГОН</button>
         <button id="openShopBtn" class="secondary-btn">🛒 МАГАЗИН</button>
       </div>
 
@@ -133,25 +153,26 @@
         <span><kbd>ЛКМ</kbd>/<kbd>ПКМ</kbd> огонь/зум</span>
         <span><kbd>SPACE</kbd> прыжок</span>
         <span><kbd>SHIFT</kbd> рывок</span>
-        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> оружие</span>
+        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> слоты</span>
         <span><kbd>R</kbd> перезарядка</span>
       </div>
     </div>
   </section>
 
-  <!-- Shop Modal -->
+  <!-- Shop & Crates Modal -->
   <section id="shopMenu" class="overlay hidden">
     <div class="panel shop-panel">
       <div class="menu-topbar">
         <div class="shop-tabs">
           <button class="tab-btn active" data-tab="weapons">ОРУЖИЕ</button>
-          <button class="tab-btn" data-tab="skins">СКИНЫ</button>
+          <button class="tab-btn" data-tab="skins">СКИНЫ (ВРАПЫ)</button>
+          <button class="tab-btn" data-tab="cases">📦 КЕЙС</button>
         </div>
-        <div class="coin-pill">🪙 <span id="shopCoins">500</span></div>
+        <div class="key-pill">🔑 <span id="shopKeys">120</span></div>
       </div>
 
       <div class="loadout-bar" id="loadoutBar"></div>
-      <div class="shop-grid" id="shopGrid"></div>
+      <div id="shopBody"></div>
 
       <div class="menu-actions">
         <button id="closeShopBtn" class="primary-btn">ГОТОВО</button>
@@ -163,7 +184,7 @@
   <section id="pauseMenu" class="overlay hidden">
     <div class="panel compact">
       <h2 class="title small">ПАУЗА</h2>
-      <p class="subtitle">Нажми «Продолжить», чтобы вернуться в бой.</p>
+      <p class="subtitle">Нажми «Продолжить», чтобы вернуться.</p>
       <div class="btn-row">
         <button id="resumeBtn" class="primary-btn">ПРОДОЛЖИТЬ</button>
         <button id="toMenuBtn" class="secondary-btn">В МЕНЮ</button>
@@ -179,16 +200,16 @@
       <div class="stats">
         <div class="stat"><span class="label">СЧЁТ</span><span class="value" id="endScore">5 : 2</span></div>
         <div class="stat"><span class="label">ХЭДШОТЫ</span><span class="value accent" id="endHeadshots">0</span></div>
-        <div class="stat"><span class="label">НАГРАДА</span><span class="value gold" id="endReward">+100</span></div>
+        <div class="stat"><span class="label">КЛЮЧИ</span><span class="value gold" id="endReward">+35 🔑</span></div>
       </div>
       <div class="btn-row">
         <button id="rematchBtn" class="primary-btn">РЕВАНШ</button>
-        <button id="endMenuBtn" class="secondary-btn">МЕНЮ / МАГАЗИН</button>
+        <button id="endMenuBtn" class="secondary-btn">МЕНЮ / КЕЙСЫ</button>
       </div>
     </div>
   </section>
 
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-  <script src="game.js?v=4"></script>
+  <script src="game.js?v=5"></script>
 </body>
 </html>
