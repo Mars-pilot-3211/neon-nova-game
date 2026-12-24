@@ -12,6 +12,8 @@
     nadeText: document.getElementById("nadeText"),
     hookPill: document.getElementById("hookPill"),
     hookText: document.getElementById("hookText"),
+    ultPill: document.getElementById("ultPill"),
+    ultText: document.getElementById("ultText"),
     crosshair: document.getElementById("crosshair"),
     hitmarker: document.getElementById("hitmarker"),
     feed: document.getElementById("feed"),
@@ -604,6 +606,7 @@
     slideTime: 0, slideCd: 0, slideVx: 0, slideVz: 0,
     shieldTime: 0, shieldCd: 0, invisTime: 0, invisCd: 0, nadeCd: 0,
     hookCd: 0, hookTime: 0, hookTarget: null,
+    ultCharge: 0, ultTime: 0,
     equipAnim: 0,
     dashCd: 0, dashTime: 0, dashVx: 0, dashVz: 0,
     slotIdx: 0, ammo: [25, 5, 6, 1],
@@ -888,6 +891,7 @@
     buildMap(mode === "range" ? "range" : save.selectedMap);
     roundNum = 1; playerRounds = 0; botRounds = 0;
     totalHeadshots = 0; matchKeys = 0;
+    player.ultCharge = 0; player.ultTime = 0;
     rangeHitsCount = 0; rangeHeadsCount = 0;
     ui.feed.innerHTML = "";
     ui.startMenu.classList.add("hidden");
@@ -928,6 +932,10 @@
     state = "roundEnd"; roundEndTimer = 1.65;
     if (playerWon) {
       playerRounds += 1; matchKeys += 4;
+      if (mode !== "split") {
+        player.ultCharge = Math.min(3, player.ultCharge + 1);
+        if (player.ultCharge === 3) pushFeed("⚡ УЛЬТА ГОТОВА! НАЖМИ [X]", "head");
+      }
       showBanner(mode === "split" ? "P1 ЗАБРАЛ РАУНД!" : "РАУНД ЗА ТОБОЙ! +4 🔑", "#4ade80");
       pushFeed(`${mode === "split" ? "P1" : getLoadoutWeapon(player.slotIdx).short} • УСТРАНЕНИЕ`, "head");
       sfx.win(); botGroup.visible = false;
@@ -1185,7 +1193,7 @@
     if (!w.melee && player.ammo[player.slotIdx] <= 0) { startReload(); return; }
 
     if (!w.melee) player.ammo[player.slotIdx] -= 1;
-    player.fireCd = w.fireRate;
+    player.fireCd = w.fireRate * (player.ultTime > 0 ? 0.6 : 1);
     playWeaponSfx(w.id);
 
     if (w.melee) {
@@ -1223,11 +1231,13 @@
           if (t && t.hp > 0) {
             tracerEnd = hit.point.clone();
             const isHead = hit.object.userData.part === "head";
-            const dmg = isHead ? w.headDmg : w.bodyDmg;
+            const dmg = (isHead ? w.headDmg : w.bodyDmg) * (player.ultTime > 0 ? 2 : 1);
             t.hp -= dmg; shotDamage += dmg; hitAny = true;
             if (isHead) { hitHead = true; rangeHeadsCount += 1; }
             if (t.hp <= 0) {
               rangeHitsCount += 1;
+              player.ultCharge = Math.min(3, player.ultCharge + 1);
+              if (player.ultCharge === 3) pushFeed("⚡ УЛЬТА ГОТОВА! НАЖМИ [X]", "head");
               t.group.visible = false;
               t.respawn = 1.1;
             }
@@ -1239,7 +1249,7 @@
           const hit = botHits[0];
           tracerEnd = hit.point.clone();
           const isHead = hit.object.userData.part === "head";
-          const dmg = isHead ? w.headDmg : w.bodyDmg;
+          const dmg = (isHead ? w.headDmg : w.bodyDmg) * (player.ultTime > 0 ? 2 : 1);
           bot.hp = Math.max(0, bot.hp - dmg);
           shotDamage += dmg; hitAny = true;
           addSparks(hit.point, isHead ? 0xfacc15 : 0xf43f5e, isHead ? 12 : 7);
@@ -1504,6 +1514,16 @@
       sfx.dash(); pushFeed("👻 НЕВИДИМОСТЬ", "");
     }
     if (e.code === "KeyG") throwGrenade();
+    if (mode !== "split" && e.code === "KeyX" && player.ultCharge >= 3 && player.ultTime <= 0) {
+      player.ultCharge = 0;
+      player.ultTime = 8;
+      player.shieldTime = Math.max(player.shieldTime, 3);
+      player.ammo = save.loadout.map((id) => (WEAPON_CATALOG[id] || WEAPON_CATALOG.ar).mag);
+      sfx.mp();
+      showBanner("⚡ УЛЬТА: x2 УРОН!", "#facc15");
+      setTimeout(() => { if (state === "playing") hideBanner(); }, 1100);
+      updateHUD();
+    }
     if (mode !== "split" && e.code === "KeyF" && player.hookCd <= 0) {
       const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
       raycaster.set(camera.position, dir);
@@ -1607,12 +1627,14 @@
       player.invisCd = Math.max(0, player.invisCd - dt);
       player.nadeCd = Math.max(0, player.nadeCd - dt);
       player.hookCd = Math.max(0, player.hookCd - dt);
+      player.ultTime = Math.max(0, player.ultTime - dt);
       updateGrenades(dt);
 
-      // Visual & HUD update for Shield (E) and Invis (Q)
-      ui.abilityAura.classList.toggle("hidden", player.shieldTime <= 0 && player.invisTime <= 0);
-      ui.abilityAura.classList.toggle("shield", player.shieldTime > 0);
-      ui.abilityAura.classList.toggle("invis", player.invisTime > 0 && player.shieldTime <= 0);
+      // Visual & HUD update for Shield (E), Invis (Q), and Ult (X)
+      ui.abilityAura.classList.toggle("hidden", player.shieldTime <= 0 && player.invisTime <= 0 && player.ultTime <= 0);
+      ui.abilityAura.classList.toggle("ult", player.ultTime > 0);
+      ui.abilityAura.classList.toggle("shield", player.shieldTime > 0 && player.ultTime <= 0);
+      ui.abilityAura.classList.toggle("invis", player.invisTime > 0 && player.shieldTime <= 0 && player.ultTime <= 0);
       const isInvis = player.invisTime > 0;
       vmBodyMat.transparent = isInvis; vmBodyMat.opacity = isInvis ? 0.35 : 1;
       vmAccentMat.transparent = isInvis; vmAccentMat.opacity = isInvis ? 0.35 : 1;
@@ -1625,6 +1647,8 @@
       ui.nadeText.textContent = player.nadeCd > 0 ? `${Math.ceil(player.nadeCd)}с` : "ГРАНАТА";
       ui.hookPill.className = `ab-pill ${player.hookTime > 0 ? "active" : player.hookCd <= 0 ? "ready" : ""}`;
       ui.hookText.textContent = player.hookCd > 0 ? `${Math.ceil(player.hookCd)}с` : "КРЮК";
+      ui.ultPill.className = `ab-pill ${player.ultTime > 0 || player.ultCharge >= 3 ? "active" : ""}`;
+      ui.ultText.textContent = player.ultTime > 0 ? `УЛЬТА ${Math.ceil(player.ultTime)}с` : player.ultCharge >= 3 ? "ГОТОВА!" : `УЛЬТА ${player.ultCharge}/3`;
       player.equipAnim = Math.max(0, player.equipAnim - dt);
       player.recoilKick = Math.max(0, player.recoilKick - dt * 0.85);
       player.slashAnim = Math.max(0, player.slashAnim - dt);
