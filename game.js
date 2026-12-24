@@ -10,6 +10,8 @@
     invisText: document.getElementById("invisText"),
     nadePill: document.getElementById("nadePill"),
     nadeText: document.getElementById("nadeText"),
+    hookPill: document.getElementById("hookPill"),
+    hookText: document.getElementById("hookText"),
     crosshair: document.getElementById("crosshair"),
     hitmarker: document.getElementById("hitmarker"),
     feed: document.getElementById("feed"),
@@ -601,6 +603,7 @@
     hp: 100, maxHp: 100, grounded: true, jumpsLeft: 2,
     slideTime: 0, slideCd: 0, slideVx: 0, slideVz: 0,
     shieldTime: 0, shieldCd: 0, invisTime: 0, invisCd: 0, nadeCd: 0,
+    hookCd: 0, hookTime: 0, hookTarget: null,
     equipAnim: 0,
     dashCd: 0, dashTime: 0, dashVx: 0, dashVz: 0,
     slotIdx: 0, ammo: [25, 5, 6, 1],
@@ -842,6 +845,7 @@
     player.hp = player.maxHp; player.dashCd = 0; player.dashTime = 0;
     player.slideTime = 0; player.slideCd = 0; player.jumpsLeft = 2;
     player.shieldTime = 0; player.shieldCd = 0; player.invisTime = 0; player.invisCd = 0; player.nadeCd = 0;
+    player.hookCd = 0; player.hookTime = 0; player.hookTarget = null;
     ui.abilityAura.classList.add("hidden"); ui.abilityAura.classList.remove("shield", "invis");
     vmBodyMat.transparent = false; vmBodyMat.opacity = 1;
     vmAccentMat.transparent = false; vmAccentMat.opacity = 1;
@@ -1500,6 +1504,20 @@
       sfx.dash(); pushFeed("👻 НЕВИДИМОСТЬ", "");
     }
     if (e.code === "KeyG") throwGrenade();
+    if (mode !== "split" && e.code === "KeyF" && player.hookCd <= 0) {
+      const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+      raycaster.set(camera.position, dir);
+      const hits = raycaster.intersectObjects(mapMeshes, false);
+      if (hits.length && hits[0].distance < 34) {
+        player.hookTarget = hits[0].point.clone();
+        player.hookTime = 0.36;
+        player.hookCd = 5;
+        player.grounded = false;
+        addTracer(camera.position.clone().add(new THREE.Vector3(0.2, -0.15, -0.4).applyEuler(camera.rotation)), player.hookTarget, 0x22d3ee, 0.36);
+        addSparks(player.hookTarget, 0x22d3ee, 6);
+        sfx.dash();
+      }
+    }
     if (e.code === "KeyC" && mode === "split") selectSlot((player.slotIdx + 1) % 4);
     if (e.code === "KeyM" && mode === "split") bot.slotIdx = (bot.slotIdx + 1) % 4;
     if (e.code === "KeyU" && mode === "split") {
@@ -1588,6 +1606,7 @@
       player.invisTime = Math.max(0, player.invisTime - dt);
       player.invisCd = Math.max(0, player.invisCd - dt);
       player.nadeCd = Math.max(0, player.nadeCd - dt);
+      player.hookCd = Math.max(0, player.hookCd - dt);
       updateGrenades(dt);
 
       // Visual & HUD update for Shield (E) and Invis (Q)
@@ -1604,6 +1623,8 @@
       ui.invisText.textContent = player.invisTime > 0 ? `${Math.ceil(player.invisTime)}с` : player.invisCd > 0 ? `${Math.ceil(player.invisCd)}с` : "ИНВИЗ";
       ui.nadePill.className = `ab-pill ${player.nadeCd <= 0 ? "ready" : ""}`;
       ui.nadeText.textContent = player.nadeCd > 0 ? `${Math.ceil(player.nadeCd)}с` : "ГРАНАТА";
+      ui.hookPill.className = `ab-pill ${player.hookTime > 0 ? "active" : player.hookCd <= 0 ? "ready" : ""}`;
+      ui.hookText.textContent = player.hookCd > 0 ? `${Math.ceil(player.hookCd)}с` : "КРЮК";
       player.equipAnim = Math.max(0, player.equipAnim - dt);
       player.recoilKick = Math.max(0, player.recoilKick - dt * 0.85);
       player.slashAnim = Math.max(0, player.slashAnim - dt);
@@ -1626,7 +1647,15 @@
       if (keys.has("KeyD")) { mx += rx; mz += rz; }
       if (keys.has("KeyA")) { mx -= rx; mz -= rz; }
 
-      if (player.dashTime > 0) { player.dashTime -= dt; moveWithCollisions(player, player.dashVx * dt, player.dashVz * dt, 0.45, 1.8); }
+      if (player.hookTime > 0 && player.hookTarget) {
+        player.hookTime -= dt;
+        const hx = player.hookTarget.x - player.x;
+        const hy = player.hookTarget.y - (player.y + 1.2);
+        const hz = player.hookTarget.z - player.z;
+        const hd = Math.hypot(hx, hy, hz) || 1;
+        moveWithCollisions(player, (hx / hd) * 28 * dt, (hz / hd) * 28 * dt, 0.45, 1.8);
+        player.vy = Math.max(2, (hy / hd) * 16);
+      } else if (player.dashTime > 0) { player.dashTime -= dt; moveWithCollisions(player, player.dashVx * dt, player.dashVz * dt, 0.45, 1.8); }
       else if (player.slideTime > 0) { player.slideTime -= dt; moveWithCollisions(player, player.slideVx * dt, player.slideVz * dt, 0.45, 1.1); }
       else if (mx !== 0 || mz !== 0) {
         const len = Math.hypot(mx, mz), speed = player.ads ? 6.2 : 9.6;
