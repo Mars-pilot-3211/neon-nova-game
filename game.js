@@ -523,6 +523,13 @@
     updateHUD();
   }
 
+  function tryPointerLock() {
+    try {
+      const res = renderer.domElement.requestPointerLock?.();
+      if (res && typeof res.catch === "function") res.catch(() => {});
+    } catch (_) {}
+  }
+
   function startMatch() {
     ensureAudio();
     roundNum = 1;
@@ -539,8 +546,10 @@
     ui.botBarWrap.classList.remove("hidden");
     ui.crosshair.classList.remove("hidden");
     state = "playing";
+    camera.rotation.order = "YXZ";
+    camera.rotation.set(0, 0, 0);
     resetRound();
-    renderer.domElement.requestPointerLock?.();
+    tryPointerLock();
   }
 
   function finishRound(playerWon) {
@@ -792,7 +801,7 @@
   ui.resumeBtn.addEventListener("click", () => {
     ui.pauseMenu.classList.add("hidden");
     state = "playing";
-    renderer.domElement.requestPointerLock?.();
+    tryPointerLock();
   });
 
   document.addEventListener("pointerlockchange", () => {
@@ -816,8 +825,7 @@
   document.addEventListener("mousedown", (e) => {
     if (state !== "playing") return;
     if (document.pointerLockElement !== renderer.domElement) {
-      renderer.domElement.requestPointerLock?.();
-      return;
+      tryPointerLock();
     }
     if (e.button === 0) {
       mouseDown = true;
@@ -947,6 +955,12 @@
         }
       }
 
+      // Optional arrow-key aiming fallback (great if pointer lock is blocked)
+      if (keys.has("ArrowLeft")) player.yaw += 2.2 * dt;
+      if (keys.has("ArrowRight")) player.yaw -= 2.2 * dt;
+      if (keys.has("ArrowUp")) player.pitch = Math.min(1.42, player.pitch + 1.6 * dt);
+      if (keys.has("ArrowDown")) player.pitch = Math.max(-1.42, player.pitch - 1.6 * dt);
+
       // Movement
       const fwdX = -Math.sin(player.yaw);
       const fwdZ = -Math.cos(player.yaw);
@@ -987,10 +1001,9 @@
       const w = WEAPONS[player.weaponIdx];
       if (mouseDown && w.auto) firePlayerWeapon();
 
-      // Camera & FOV
+      // Camera & FOV (always reset Z roll after menu lookAt!)
       camera.rotation.order = "YXZ";
-      camera.rotation.y = player.yaw;
-      camera.rotation.x = player.pitch;
+      camera.rotation.set(player.pitch, player.yaw, 0);
       camera.position.set(player.x, player.y + 1.65, player.z);
 
       const targetFov = player.dashTime > 0 ? 86 : player.ads ? w.adsFov : 75;
