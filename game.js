@@ -39,6 +39,17 @@
     loadoutBar: document.getElementById("loadoutBar"),
     shopBody: document.getElementById("shopBody"),
     playBtn: document.getElementById("playBtn"),
+    onlineBtn: document.getElementById("onlineBtn"),
+    onlineMenu: document.getElementById("onlineMenu"),
+    hostRoomBtn: document.getElementById("hostRoomBtn"),
+    roomInfo: document.getElementById("roomInfo"),
+    roomCodeText: document.getElementById("roomCodeText"),
+    copyLinkBtn: document.getElementById("copyLinkBtn"),
+    roomStatus: document.getElementById("roomStatus"),
+    joinCodeInput: document.getElementById("joinCodeInput"),
+    joinRoomBtn: document.getElementById("joinRoomBtn"),
+    closeOnlineBtn: document.getElementById("closeOnlineBtn"),
+    dmgLayer: document.getElementById("dmgLayer"),
     splitBtn: document.getElementById("splitBtn"),
     rangeBtn: document.getElementById("rangeBtn"),
     splitUI: document.getElementById("splitUI"),
@@ -463,6 +474,20 @@
   const vmGrip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.14, 0.09), vmBodyMat);
   vmGrip.rotation.x = 0.25; vmGrip.position.set(0, -0.1, 0.14); vmGroup.add(vmGrip);
 
+  // Magazine + Hands/Sleeves for Rivals-style first-person feel
+  const vmMag = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.08), vmAccentMat);
+  vmMag.position.set(0, -0.13, -0.02); vmMag.rotation.x = 0.18; vmGroup.add(vmMag);
+  const handMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.7 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 });
+  const rightHand = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.11), handMat);
+  rightHand.position.set(0.02, -0.12, 0.16); vmGroup.add(rightHand);
+  const rightSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.28), sleeveMat);
+  rightSleeve.position.set(0.05, -0.16, 0.34); vmGroup.add(rightSleeve);
+  const leftHand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.1), handMat);
+  leftHand.position.set(-0.07, -0.07, -0.18); vmGroup.add(leftHand);
+  const leftSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.24), sleeveMat);
+  leftSleeve.position.set(-0.18, -0.14, -0.05); leftSleeve.rotation.y = -0.45; vmGroup.add(leftSleeve);
+
   const muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
   muzzleFlash.position.set(0, 0.04, -0.62); muzzleFlash.visible = false; vmGroup.add(muzzleFlash);
   vmGroup.position.set(0.3, -0.26, -0.45);
@@ -477,6 +502,9 @@
     vmBarrel.position.z = w.melee ? -0.32 : -0.16 - w.barrelLen / 2;
     vmScope.visible = !!w.hasScope;
     vmGrip.visible = !w.melee;
+    vmMag.visible = !w.melee && w.id !== "revolver" && w.id !== "shotgun";
+    leftHand.visible = !w.melee;
+    leftSleeve.visible = !w.melee;
     muzzleFlash.position.z = vmBarrel.position.z - w.barrelLen / 2 - 0.06;
   }
 
@@ -513,14 +541,39 @@
   scene.add(p1Group);
   const p1HitMeshes = [p1Head, p1Torso, p1Legs];
 
-  // --- Tracers ---
+  // --- Tracers & 3D Hit Sparks ---
   const tracers = [];
+  const sparks = [];
   function addTracer(start, end, color = 0xfef08a, life = 0.085) {
     const geo = new THREE.BufferGeometry().setFromPoints([start, end]);
     const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95 });
     const line = new THREE.Line(geo, mat);
     scene.add(line);
     tracers.push({ line, life, maxLife: life });
+  }
+  function addSparks(pos, color = 0xfacc15, count = 8) {
+    const mat = new THREE.MeshBasicMaterial({ color });
+    const geo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(pos);
+      scene.add(m);
+      sparks.push({
+        mesh: m,
+        vx: (Math.random() - 0.5) * 9,
+        vy: Math.random() * 6 + 1,
+        vz: (Math.random() - 0.5) * 9,
+        life: 0.28 + Math.random() * 0.2,
+      });
+    }
+  }
+  function showDmgPopup(dmg, isHead) {
+    const el = document.createElement("div");
+    el.className = `dmg-pop${isHead ? " head" : ""}`;
+    el.textContent = isHead ? `-${dmg}!` : `-${dmg}`;
+    el.style.setProperty("--dx", `${Math.round((Math.random() - 0.5) * 70)}px`);
+    ui.dmgLayer.appendChild(el);
+    setTimeout(() => el.remove(), 660);
   }
 
   // --- State ---
@@ -537,7 +590,9 @@
 
   const player = {
     x: 0, y: 0, z: 17.5, vy: 0, yaw: 0, pitch: 0,
-    hp: 100, maxHp: 100, grounded: true,
+    hp: 100, maxHp: 100, grounded: true, jumpsLeft: 2,
+    slideTime: 0, slideCd: 0, slideVx: 0, slideVz: 0,
+    equipAnim: 0,
     dashCd: 0, dashTime: 0, dashVx: 0, dashVz: 0,
     slotIdx: 0, ammo: [25, 5, 6, 1],
     fireCd: 0, reloadTimer: 0, recoilKick: 0, slashAnim: 0, bobT: 0, ads: false,
@@ -582,6 +637,7 @@
     if (idx < 0 || idx > 3) return;
     player.slotIdx = idx;
     player.reloadTimer = 0;
+    player.equipAnim = 0.22;
     const w = getLoadoutWeapon(idx);
     applySkinAndWeaponVisual(w);
     renderWeaponsStrip();
@@ -640,16 +696,146 @@
     } catch (_) {}
   }
 
+  // --- Online 1v1 (PeerJS WebRTC) ---
+  let peer = null;
+  let conn = null;
+  let isHost = false;
+  let netSendTimer = 0;
+
+  function setupConnection(c) {
+    conn = c;
+    c.on("open", () => {
+      ui.roomStatus.textContent = "Соперник подключён! Старт...";
+      if (isHost) {
+        c.send({ type: "start", map: save.selectedMap });
+      }
+      setTimeout(() => {
+        ui.onlineMenu.classList.add("hidden");
+        startMatch("online");
+      }, 350);
+    });
+    c.on("data", (msg) => {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "start") {
+        if (msg.map) save.selectedMap = msg.map;
+        ui.onlineMenu.classList.add("hidden");
+        startMatch("online");
+      } else if (msg.type === "state") {
+        bot.x = msg.x; bot.y = msg.y; bot.z = msg.z; bot.yaw = msg.yaw;
+        botGroup.position.set(bot.x, bot.y, bot.z);
+        botGroup.rotation.y = bot.yaw + Math.PI;
+      } else if (msg.type === "shoot") {
+        addTracer(
+          new THREE.Vector3(msg.sx, msg.sy, msg.sz),
+          new THREE.Vector3(msg.ex, msg.ey, msg.ez),
+          0xf43f5e,
+          0.09
+        );
+      } else if (msg.type === "hit") {
+        player.hp = Math.max(0, player.hp - msg.dmg);
+        ui.damageFlash.style.opacity = "0.9";
+        setTimeout(() => (ui.damageFlash.style.opacity = "0"), 140);
+        sfx.hurt();
+        updateHUD();
+        if (player.hp <= 0 && state === "playing") {
+          conn.send({ type: "dead" });
+          finishRound(false);
+        }
+      } else if (msg.type === "dead" && state === "playing") {
+        finishRound(true);
+      }
+    });
+    c.on("close", () => {
+      if (mode === "online" && state !== "menu") {
+        pushFeed("СОПЕРНИК ОТКЛЮЧИЛСЯ", "bad");
+        setTimeout(goToMenu, 1400);
+      }
+    });
+  }
+
+  function hostOnlineRoom() {
+    ensureAudio();
+    if (typeof Peer === "undefined") {
+      ui.roomStatus.textContent = "Ошибка загрузки PeerJS.";
+      return;
+    }
+    const code = "RIVALS-" + Math.floor(1000 + Math.random() * 9000);
+    isHost = true;
+    ui.roomInfo.classList.remove("hidden");
+    ui.roomCodeText.textContent = code;
+    ui.roomStatus.textContent = "Создание комнаты...";
+    if (peer) peer.destroy();
+    peer = new Peer(code);
+    peer.on("open", () => {
+      ui.roomStatus.textContent = "Ждём друга... отправь ссылку!";
+    });
+    peer.on("connection", setupConnection);
+    peer.on("error", () => {
+      ui.roomStatus.textContent = "Не удалось создать. Попробуй ещё раз.";
+    });
+  }
+
+  function joinOnlineRoom(codeRaw) {
+    const code = (codeRaw || "").trim().toUpperCase();
+    if (!code || typeof Peer === "undefined") return;
+    ensureAudio();
+    isHost = false;
+    ui.roomInfo.classList.remove("hidden");
+    ui.roomCodeText.textContent = code;
+    ui.roomStatus.textContent = "Подключение...";
+    if (peer) peer.destroy();
+    peer = new Peer();
+    peer.on("open", () => {
+      const c = peer.connect(code, { reliable: true });
+      setupConnection(c);
+    });
+    peer.on("error", () => {
+      ui.roomStatus.textContent = "Комната не найдена.";
+    });
+  }
+
+  ui.onlineBtn.addEventListener("click", () => {
+    ui.startMenu.classList.add("hidden");
+    ui.onlineMenu.classList.remove("hidden");
+  });
+  ui.closeOnlineBtn.addEventListener("click", () => {
+    ui.onlineMenu.classList.add("hidden");
+    ui.startMenu.classList.remove("hidden");
+  });
+  ui.hostRoomBtn.addEventListener("click", hostOnlineRoom);
+  ui.joinRoomBtn.addEventListener("click", () => joinOnlineRoom(ui.joinCodeInput.value));
+  ui.copyLinkBtn.addEventListener("click", () => {
+    const url = `${location.origin}${location.pathname}?room=${ui.roomCodeText.textContent}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    ui.copyLinkBtn.textContent = "✅ ССЫЛКА СКОПИРОВАНА";
+    setTimeout(() => (ui.copyLinkBtn.textContent = "📋 КОПИРОВАТЬ ССЫЛКУ"), 1800);
+  });
+
+  // Auto-open join modal if URL has ?room=CODE
+  const urlRoom = new URLSearchParams(location.search).get("room");
+  if (urlRoom) {
+    ui.joinCodeInput.value = urlRoom.toUpperCase();
+    ui.startMenu.classList.add("hidden");
+    ui.onlineMenu.classList.remove("hidden");
+  }
+
   function resetRound() {
-    player.x = 0; player.y = 0; player.z = mode === "range" ? 16 : 17.5;
-    player.vy = 0; player.yaw = 0; player.pitch = 0;
+    player.x = 0; player.y = 0;
+    player.z = mode === "range" ? 16 : (mode === "online" && !isHost ? -17.5 : 17.5);
+    player.vy = 0;
+    player.yaw = (mode === "online" && !isHost) ? Math.PI : 0;
+    player.pitch = 0;
     player.hp = player.maxHp; player.dashCd = 0; player.dashTime = 0;
+    player.slideTime = 0; player.slideCd = 0; player.jumpsLeft = 2;
     player.fireCd = 0; player.reloadTimer = 0; player.ads = false;
     player.ammo = save.loadout.map((id) => (WEAPON_CATALOG[id] || WEAPON_CATALOG.ar).mag);
     camera.rotation.order = "YXZ"; camera.rotation.set(0, 0, 0);
 
-    if (mode === "duel" || mode === "split") {
-      bot.x = 0; bot.y = 0; bot.z = -17.5; bot.vy = 0; bot.yaw = Math.PI; bot.grounded = true;
+    if (mode === "duel" || mode === "split" || mode === "online") {
+      bot.x = 0; bot.y = 0;
+      bot.z = (mode === "online" && !isHost) ? 17.5 : -17.5;
+      bot.vy = 0; bot.yaw = (mode === "online" && !isHost) ? 0 : Math.PI;
+      bot.grounded = true;
       bot.hp = bot.maxHp; bot.fireCd = 0.85; bot.seeTime = 0;
       bot.reloadTimer = 0; bot.dashCd = 0; bot.dashTime = 0;
       bot.ammo = save.loadout.map((id) => (WEAPON_CATALOG[id] || WEAPON_CATALOG.ar).mag);
@@ -687,7 +873,7 @@
     ui.pauseMenu.classList.add("hidden");
     ui.endMenu.classList.add("hidden");
     ui.hudTop.classList.toggle("hidden", mode === "range");
-    ui.botBarWrap.classList.toggle("hidden", mode !== "duel");
+    ui.botBarWrap.classList.toggle("hidden", mode !== "duel" && mode !== "online");
     ui.rangeHud.classList.toggle("hidden", mode !== "range");
     ui.hudBottom.classList.toggle("hidden", mode === "split");
     ui.splitUI.classList.toggle("hidden", mode !== "split");
@@ -967,23 +1153,35 @@
           const dmg = isHead ? w.headDmg : w.bodyDmg;
           bot.hp = Math.max(0, bot.hp - dmg);
           shotDamage += dmg; hitAny = true;
+          addSparks(hit.point, isHead ? 0xfacc15 : 0xf43f5e, isHead ? 12 : 7);
           if (isHead) { hitHead = true; totalHeadshots += 1; matchKeys += 2; }
           bot.flashTimer = 0.1;
+          if (mode === "online" && conn && conn.open) {
+            conn.send({ type: "hit", dmg, isHead });
+          }
         }
       }
 
-      if (!w.melee) addTracer(tracerStart, tracerEnd, hitHead ? 0xfacc15 : sk.accent, 0.085);
+      if (!w.melee) {
+        addTracer(tracerStart, tracerEnd, hitHead ? 0xfacc15 : sk.accent, 0.085);
+        if (mode === "online" && conn && conn.open) {
+          conn.send({
+            type: "shoot",
+            sx: tracerStart.x, sy: tracerStart.y, sz: tracerStart.z,
+            ex: tracerEnd.x, ey: tracerEnd.y, ez: tracerEnd.z,
+          });
+        }
+      }
     }
 
     if (hitAny) {
       showHitmarker(hitHead);
+      showDmgPopup(shotDamage, hitHead);
       if (hitHead) {
         sfx.headshot();
         pushFeed(mode === "range" ? `ХЭДШОТ -${shotDamage}` : `ХЭДШОТ -${shotDamage} (+2 🔑)`, "head");
       } else sfx.hit();
-      if (mode === "duel" || mode === "split") {
-        if (bot.hp <= 0) finishRound(true);
-      }
+      if ((mode === "duel" || mode === "split") && bot.hp <= 0) finishRound(true);
     }
 
     if (!w.melee && player.ammo[player.slotIdx] === 0 && state === "playing") startReload();
@@ -1216,6 +1414,14 @@
     if (e.code === "Escape" && mode === "split") {
       state = "paused"; ui.pauseMenu.classList.remove("hidden");
     }
+    if (e.code === "ControlLeft" && player.slideCd <= 0 && player.grounded) {
+      const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+      player.slideVx = fx * 19; player.slideVz = fz * 19;
+      player.slideTime = 0.42; player.slideCd = 0.9; sfx.dash();
+    }
+    if (e.code === "Space" && !player.grounded && player.jumpsLeft > 0) {
+      player.vy = 8.2; player.jumpsLeft -= 1; sfx.dash();
+    }
     if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
       if (player.dashCd <= 0) {
         const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
@@ -1245,6 +1451,15 @@
       t.line.material.opacity = Math.max(0, t.life / t.maxLife);
       if (t.life <= 0) { scene.remove(t.line); t.line.geometry.dispose(); t.line.material.dispose(); tracers.splice(i, 1); }
     }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i]; s.life -= dt;
+      s.vy -= 18 * dt;
+      s.mesh.position.x += s.vx * dt;
+      s.mesh.position.y += s.vy * dt;
+      s.mesh.position.z += s.vz * dt;
+      s.mesh.scale.setScalar(Math.max(0.01, s.life * 2.5));
+      if (s.life <= 0) { scene.remove(s.mesh); sparks.splice(i, 1); }
+    }
     if (hitmarkerTimer > 0) { hitmarkerTimer -= dt; if (hitmarkerTimer <= 0) ui.hitmarker.classList.add("hidden"); }
     if (flashTimer > 0) { flashTimer -= dt; if (flashTimer <= 0) muzzleFlash.visible = false; }
 
@@ -1268,6 +1483,8 @@
     if (state === "playing") {
       player.fireCd = Math.max(0, player.fireCd - dt);
       player.dashCd = Math.max(0, player.dashCd - dt);
+      player.slideCd = Math.max(0, player.slideCd - dt);
+      player.equipAnim = Math.max(0, player.equipAnim - dt);
       player.recoilKick = Math.max(0, player.recoilKick - dt * 0.85);
       player.slashAnim = Math.max(0, player.slashAnim - dt);
       if (player.reloadTimer > 0) {
@@ -1290,25 +1507,27 @@
       if (keys.has("KeyA")) { mx -= rx; mz -= rz; }
 
       if (player.dashTime > 0) { player.dashTime -= dt; moveWithCollisions(player, player.dashVx * dt, player.dashVz * dt, 0.45, 1.8); }
+      else if (player.slideTime > 0) { player.slideTime -= dt; moveWithCollisions(player, player.slideVx * dt, player.slideVz * dt, 0.45, 1.1); }
       else if (mx !== 0 || mz !== 0) {
         const len = Math.hypot(mx, mz), speed = player.ads ? 6.2 : 9.6;
         moveWithCollisions(player, (mx / len) * speed * dt, (mz / len) * speed * dt, 0.45, 1.8);
         player.bobT += dt * 11;
       }
 
-      if (keys.has("Space") && player.grounded) { player.vy = 8.4; player.grounded = false; }
+      if (keys.has("Space") && player.grounded) { player.vy = 8.4; player.grounded = false; player.jumpsLeft = 1; }
       player.vy -= 21.5 * dt; player.y += player.vy * dt;
       const ground = getGroundHeight(player.x, player.z, 0.4, player.y);
-      if (player.y <= ground) { player.y = ground; player.vy = 0; player.grounded = true; }
+      if (player.y <= ground) { player.y = ground; player.vy = 0; player.grounded = true; player.jumpsLeft = 2; }
 
       const w = getLoadoutWeapon(player.slotIdx);
       if (mouseDown && w.auto) firePlayerWeapon();
 
+      const eyeH = player.slideTime > 0 ? 1.05 : 1.65;
       camera.rotation.order = "YXZ";
       camera.rotation.set(player.pitch, player.yaw, 0);
-      camera.position.set(player.x, player.y + 1.65, player.z);
+      camera.position.set(player.x, player.y + eyeH, player.z);
 
-      const targetFov = player.dashTime > 0 ? 86 : player.ads && !w.melee ? w.adsFov : 75;
+      const targetFov = (player.dashTime > 0 || player.slideTime > 0) ? 88 : player.ads && !w.melee ? w.adsFov : 75;
       camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 14);
       camera.updateProjectionMatrix();
 
@@ -1319,11 +1538,27 @@
 
       const bobX = Math.sin(player.bobT) * 0.012;
       const bobY = Math.abs(Math.cos(player.bobT)) * 0.012;
-      vmGroup.position.set(player.ads && !w.melee ? 0 : 0.3 + bobX, player.ads && !w.melee ? -0.22 : -0.26 - bobY, -0.45 + player.recoilKick);
+      const reloadDrop = player.reloadTimer > 0 ? -0.14 : 0;
+      const equipDrop = -player.equipAnim * 0.65;
+      vmGroup.position.set(
+        player.ads && !w.melee ? 0 : 0.3 + bobX,
+        (player.ads && !w.melee ? -0.22 : -0.26 - bobY) + reloadDrop + equipDrop,
+        -0.45 + player.recoilKick
+      );
       if (w.melee && player.slashAnim > 0) {
         vmGroup.rotation.set(0.4, (player.slashAnim / 0.22 - 0.5) * 1.6, -0.6);
+      } else if (player.reloadTimer > 0) {
+        vmGroup.rotation.set(-0.55, 0.2, 0.35);
       } else {
         vmGroup.rotation.set(player.recoilKick * 1.4, 0, w.melee ? 0.35 : 0);
+      }
+
+      if (mode === "online" && conn && conn.open) {
+        netSendTimer -= dt;
+        if (netSendTimer <= 0) {
+          netSendTimer = 0.033;
+          conn.send({ type: "state", x: player.x, y: player.y, z: player.z, yaw: player.yaw });
+        }
       }
 
       if (mode === "range") {
@@ -1338,7 +1573,7 @@
         }
       } else if (mode === "split") {
         updateSplitScreen(dt);
-      } else {
+      } else if (mode === "duel") {
         updateBot(dt);
       }
 

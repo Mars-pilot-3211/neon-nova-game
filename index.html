@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RIVALS 3D — Дуэли, Полигон, Ключи и Кейсы</title>
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <div id="gameContainer"></div>
@@ -16,8 +16,9 @@
     <div class="scope-line v"></div>
   </div>
 
-  <!-- Damage vignette -->
+  <!-- Damage vignette & floating damage numbers -->
   <div id="damageFlash" class="damage-flash"></div>
+  <div id="dmgLayer" class="dmg-layer"></div>
 
   <!-- Crosshair + Hitmarker -->
   <div id="crosshair" class="crosshair hidden">
@@ -159,18 +160,19 @@
 
       <div class="menu-actions">
         <button id="playBtn" class="primary-btn">⚔️ vs БОТ</button>
-        <button id="splitBtn" class="split-btn">👥 1v1 НА ДВОИХ</button>
+        <button id="onlineBtn" class="online-btn">🌐 ОНЛАЙН 1v1</button>
+        <button id="splitBtn" class="split-btn">👥 НА ДВОИХ</button>
         <button id="rangeBtn" class="range-btn">🎯 ПОЛИГОН</button>
         <button id="openShopBtn" class="secondary-btn">🛒 МАГАЗИН</button>
       </div>
 
       <div class="controls-mini">
-        <span><kbd>WASD</kbd> движение</span>
+        <span><kbd>WASD</kbd> ход</span>
         <span><kbd>ЛКМ</kbd>/<kbd>ПКМ</kbd> огонь/зум</span>
-        <span><kbd>SPACE</kbd> прыжок</span>
+        <span><kbd>SPACE</kbd>x2 дабл-джамп</span>
+        <span><kbd>CTRL</kbd> слайд</span>
         <span><kbd>SHIFT</kbd> рывок</span>
-        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> слоты</span>
-        <span><kbd>R</kbd> перезарядка</span>
+        <span><kbd>1-4</kbd> слоты</span>
       </div>
     </div>
   </section>
@@ -225,7 +227,36 @@
     </div>
   </section>
 
+  <!-- Online 1v1 Modal -->
+  <section id="onlineMenu" class="overlay hidden">
+    <div class="panel compact">
+      <div class="badge">WEBRTC P2P • БЕЗ СЕРВЕРА</div>
+      <h2 class="title small">ОНЛАЙН <span>1v1</span></h2>
+      <p class="subtitle">Создай комнату и отправь ссылку или код другу.</p>
+
+      <div class="online-box">
+        <button id="hostRoomBtn" class="primary-btn" style="width:100%">СОЗДАТЬ КОМНАТУ</button>
+        <div id="roomInfo" class="room-info hidden">
+          <div class="room-code" id="roomCodeText">RIVALS-0000</div>
+          <button id="copyLinkBtn" class="secondary-btn" style="padding:8px 14px;font-size:12px">📋 КОПИРОВАТЬ ССЫЛКУ</button>
+          <div class="room-status" id="roomStatus">Ожидание соперника...</div>
+        </div>
+      </div>
+
+      <div class="section-label">ИЛИ ПРИСОЕДИНИТЬСЯ ПО КОДУ</div>
+      <div class="join-row">
+        <input id="joinCodeInput" class="join-input" placeholder="RIVALS-1234" maxlength="16" />
+        <button id="joinRoomBtn" class="online-btn">ВОЙТИ</button>
+      </div>
+
+      <div class="menu-actions" style="margin-top:16px">
+        <button id="closeOnlineBtn" class="secondary-btn">НАЗАД</button>
+      </div>
+    </div>
+  </section>
+
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-  <script src="game.js?v=6"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="game.js?v=7"></script>
 </body>
 </html>
