@@ -2,9 +2,9 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RIVALS NEON — 3D Арена-шутер 1v1</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body>
   <div id="gameContainer"></div>
@@ -118,6 +118,28 @@
     <div class="split-hud p2">
       <div class="split-hp-line"><span id="p2HpText">100</span> HP • <span id="p2Weapon">AR</span> • <span id="p2Ammo">25</span></div>
       <div class="split-keys">↑↓←→: ход • J/L: поворот • K/Enter: огонь • U: перезаряд • M: пушка • O: рывок</div>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls (auto-shown on touch devices during gameplay) -->
+  <div id="touchUI" class="touch-ui hidden">
+    <div id="touchLookZone" class="touch-look-zone"></div>
+    <button id="touchPauseBtn" class="touch-top-btn" aria-label="Pause">⏸</button>
+
+    <div id="joyBase" class="joy-base">
+      <div id="joyKnob" class="joy-knob"></div>
+    </div>
+
+    <div class="touch-actions">
+      <div class="touch-mini-row">
+        <button id="touchReloadBtn" class="touch-mini-btn">R</button>
+        <button id="touchSwapBtn" class="touch-mini-btn">⇄</button>
+        <button id="touchDashBtn" class="touch-mini-btn">⚡</button>
+      </div>
+      <div class="touch-main-row">
+        <button id="touchJumpBtn" class="touch-btn jump">Sakrash</button>
+        <button id="touchShootBtn" class="touch-btn shoot">Otish</button>
+      </div>
     </div>
   </div>
 
@@ -265,6 +287,6 @@
 
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="game.js?v=12"></script>
+  <script type="module" src="game.js?v=13"></script>
 </body>
 </html>
