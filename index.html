@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RIVALS NEON — 3D Арена-шутер 1v1</title>
-  <link rel="stylesheet" href="style.css?v=14" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <div id="gameContainer"></div>
@@ -285,8 +285,19 @@
     </div>
   </section>
 
+  <!-- Rotate Phone to Landscape Overlay (shown only on portrait touch devices) -->
+  <div id="rotatePrompt" class="rotate-prompt">
+    <div class="rotate-card">
+      <div class="rotate-icon">📱</div>
+      <h2>ПОВЕРНИ ТЕЛЕФОН</h2>
+      <p>Для удобной игры в <strong>RIVALS NEON</strong> поверни экран горизонтально (альбомный режим).</p>
+      <button id="rotateLockBtn" class="primary-btn">🔄 ПОЛНЫЙ ЭКРАН</button>
+      <button id="rotateDismissBtn" class="rotate-skip">Продолжить вертикально</button>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script type="module" src="game.js?v=13"></script>
+  <script type="module" src="game.js?v=15"></script>
 </body>
 </html>

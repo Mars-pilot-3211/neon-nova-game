@@ -528,3 +528,82 @@ kbd {
 .touch-btn.shoot.pressed, .touch-btn.jump:active {
   transform: scale(0.92);
 }
+
+/* Rotate Phone to Landscape Prompt */
+.rotate-prompt {
+  display: none;
+  position: fixed; inset: 0; z-index: 100;
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.96), rgba(5, 8, 22, 0.99));
+  backdrop-filter: blur(8px);
+  align-items: center; justify-content: center;
+  padding: 24px; text-align: center;
+}
+.rotate-card {
+  max-width: 320px;
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.rotate-icon {
+  font-size: 56px;
+  display: inline-block;
+  animation: rotateHint 1.8s ease-in-out infinite;
+}
+@keyframes rotateHint {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+.rotate-card h2 {
+  font-size: 22px; font-weight: 900; letter-spacing: 0.06em; color: var(--cyan);
+}
+.rotate-card p {
+  font-size: 14px; line-height: 1.45; color: var(--muted);
+}
+.rotate-skip {
+  background: none; border: none; color: var(--muted);
+  font-size: 12px; text-decoration: underline; cursor: pointer; padding: 6px;
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .rotate-prompt:not(.dismissed) { display: flex; }
+}
+
+/* Landscape Mobile Tuning (phone held sideways) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .overlay { padding: 8px; }
+  .panel { padding: 14px 18px; border-radius: 16px; }
+  .title { font-size: 26px; margin-bottom: 4px; }
+  .subtitle { font-size: 12px; margin-bottom: 8px; }
+  .map-preview { height: 34px; margin-bottom: 4px; }
+  .section-label { margin: 6px 0 5px; }
+  .diff-row { margin-bottom: 10px; }
+  .menu-actions { margin-top: 6px; gap: 8px; }
+  .primary-btn, .secondary-btn, .range-btn, .split-btn, .online-btn {
+    padding: 9px 16px; font-size: 12px;
+  }
+  .controls-mini { display: none; }
+
+  .hud-top { top: 6px; gap: 6px; }
+  .score-pill { min-width: 78px; padding: 4px 10px; border-radius: 9px; }
+  .score-pill .name { font-size: 9px; }
+  .score-pill .rounds { font-size: 18px; }
+  .round-center { padding: 3px 10px; border-radius: 9px; }
+  .round-label { font-size: 11px; }
+  .bo-label { font-size: 8px; }
+  .bot-bar-wrap { top: 46px; width: 170px; }
+  .bot-bar-label { font-size: 9px; margin-bottom: 2px; }
+  .bot-bar { height: 5px; }
+  .feed { top: 52px; right: 56px; }
+  .feed-item { font-size: 10px; padding: 3px 8px; }
+
+  .touch-top-btn { top: 8px; right: 8px; width: 36px; height: 36px; font-size: 15px; }
+  .joy-base { left: 22px; bottom: 26px; width: 110px; height: 110px; }
+  .joy-knob { width: 46px; height: 46px; }
+  .touch-actions { right: 20px; bottom: 22px; gap: 8px; }
+  .touch-mini-btn { width: 38px; height: 38px; font-size: 13px; }
+  .touch-btn.jump { width: 64px; height: 64px; font-size: 12px; }
+  .touch-btn.shoot { width: 78px; height: 78px; font-size: 14px; }
+
+  .hud-bottom { bottom: 6px; left: 50%; right: auto; transform: translateX(-50%); width: auto; gap: 10px; }
+  .vital-box, .ammo-box { min-width: 110px; padding: 5px 10px; }
+  .hp-num, .ammo-cur { font-size: 19px; }
+  .weapons-strip, .reload-hint, .dash-row, .abilities-row { display: none; }
+}
