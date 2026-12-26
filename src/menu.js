@@ -392,6 +392,13 @@ export function setupMobileControls(ui, callbacks) {
     ui.joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   }
 
+  function mapTouchDelta(sx, sy) {
+    if (document.body.classList.contains("force-landscape")) {
+      return { x: sy, y: -sx };
+    }
+    return { x: sx, y: sy };
+  }
+
   // Left joystick
   ui.joyBase.addEventListener("touchstart", (e) => {
     e.preventDefault();
@@ -399,8 +406,9 @@ export function setupMobileControls(ui, callbacks) {
     joyId = t.identifier;
     const rect = ui.joyBase.getBoundingClientRect();
     joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    const dx = Math.max(-JOY_RADIUS, Math.min(JOY_RADIUS, t.clientX - joyCenter.x));
-    const dy = Math.max(-JOY_RADIUS, Math.min(JOY_RADIUS, t.clientY - joyCenter.y));
+    const local = mapTouchDelta(t.clientX - joyCenter.x, t.clientY - joyCenter.y);
+    const dx = Math.max(-JOY_RADIUS, Math.min(JOY_RADIUS, local.x));
+    const dy = Math.max(-JOY_RADIUS, Math.min(JOY_RADIUS, local.y));
     touchState.moveX = dx / JOY_RADIUS;
     touchState.moveZ = -dy / JOY_RADIUS;
     updateKnob(dx, dy);
@@ -410,12 +418,11 @@ export function setupMobileControls(ui, callbacks) {
     e.preventDefault();
     for (const t of e.changedTouches) {
       if (t.identifier === joyId) {
-        const rawX = t.clientX - joyCenter.x;
-        const rawY = t.clientY - joyCenter.y;
-        const dist = Math.hypot(rawX, rawY) || 1;
+        const local = mapTouchDelta(t.clientX - joyCenter.x, t.clientY - joyCenter.y);
+        const dist = Math.hypot(local.x, local.y) || 1;
         const clamped = Math.min(JOY_RADIUS, dist);
-        const dx = (rawX / dist) * clamped;
-        const dy = (rawY / dist) * clamped;
+        const dx = (local.x / dist) * clamped;
+        const dy = (local.y / dist) * clamped;
         touchState.moveX = dx / JOY_RADIUS;
         touchState.moveZ = -dy / JOY_RADIUS;
         updateKnob(dx, dy);
@@ -449,10 +456,9 @@ export function setupMobileControls(ui, callbacks) {
     e.preventDefault();
     for (const t of e.changedTouches) {
       if (t.identifier === lookId) {
-        const dx = t.clientX - lastLook.x;
-        const dy = t.clientY - lastLook.y;
+        const local = mapTouchDelta(t.clientX - lastLook.x, t.clientY - lastLook.y);
         lastLook = { x: t.clientX, y: t.clientY };
-        callbacks.onLook(-dx * LOOK_SENS, -dy * LOOK_SENS);
+        callbacks.onLook(-local.x * LOOK_SENS, -local.y * LOOK_SENS);
       }
     }
   }, { passive: false });

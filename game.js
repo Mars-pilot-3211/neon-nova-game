@@ -18,28 +18,42 @@ const helpers = createUIHelpers(ui, save);
 const shop = createShopController(ui, save);
 const isMobile = isTouchDevice();
 
+function updateForcedLandscape() {
+  const force = isMobile && window.innerHeight > window.innerWidth;
+  document.body.classList.toggle("force-landscape", force);
+  return force;
+}
+function getViewSize() {
+  const force = updateForcedLandscape();
+  return force
+    ? { w: window.innerHeight, h: window.innerWidth }
+    : { w: window.innerWidth, h: window.innerHeight };
+}
+const initSize = getViewSize();
+
 let difficulty = "normal";
 
 // --- Three.js Scene ---
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 180);
+const camera = new THREE.PerspectiveCamera(75, initSize.w / initSize.h, 0.05, 180);
 camera.rotation.order = "YXZ";
 scene.add(camera);
-const camera2 = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 180);
+const camera2 = new THREE.PerspectiveCamera(75, initSize.w / initSize.h, 0.05, 180);
 camera2.rotation.order = "YXZ";
 scene.add(camera2);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(initSize.w, initSize.h);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 ui.container.appendChild(renderer.domElement);
 
 window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  const { w, h } = getViewSize();
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(w, h);
 });
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x64748b, 0.95);
@@ -1141,8 +1155,7 @@ function animate(now) {
   }
 
   if (mode === "split" && (state === "playing" || state === "roundEnd" || state === "paused")) {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const { w, h } = getViewSize();
     const half = Math.floor(w / 2);
     renderer.setScissorTest(true);
 
@@ -1166,9 +1179,10 @@ function animate(now) {
 
     renderer.setScissorTest(false);
   } else {
+    const { w, h } = getViewSize();
     renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
-    camera.aspect = window.innerWidth / window.innerHeight;
+    renderer.setViewport(0, 0, w, h);
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   }
