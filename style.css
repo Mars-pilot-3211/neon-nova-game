@@ -428,7 +428,20 @@ kbd {
 .stat .value.gold { color: var(--gold); }
 
 @media (max-width: 640px) {
-  .map-row { grid-template-columns: 1fr; }
+  .overlay { padding: 8px; }
+  .panel { padding: 14px 12px; border-radius: 16px; }
+  .title { font-size: 28px; margin-bottom: 4px; }
+  .subtitle { font-size: 12px; margin-bottom: 10px; }
+  .map-row { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .map-card { padding: 5px; border-radius: 10px; }
+  .map-preview { height: 32px; margin-bottom: 4px; border-radius: 6px; }
+  .map-title { font-size: 11px; }
+  .map-sub { font-size: 9px; }
+  .diff-row { gap: 6px; margin-bottom: 10px; }
+  .diff-btn { padding: 6px 10px; font-size: 11px; }
+  .menu-actions { gap: 6px; margin-top: 8px; }
+  .menu-actions button { padding: 9px 11px; font-size: 11px; border-radius: 10px; }
+  .controls-mini { display: none; }
   .hud-top {
     top: 8px; left: 8px; right: 50px; transform: none;
     gap: 5px; justify-content: center;
@@ -527,43 +540,6 @@ kbd {
 }
 .touch-btn.shoot.pressed, .touch-btn.jump:active {
   transform: scale(0.92);
-}
-
-/* Rotate Phone to Landscape Prompt */
-.rotate-prompt {
-  display: none;
-  position: fixed; inset: 0; z-index: 100;
-  background: radial-gradient(circle, rgba(15, 23, 42, 0.96), rgba(5, 8, 22, 0.99));
-  backdrop-filter: blur(8px);
-  align-items: center; justify-content: center;
-  padding: 24px; text-align: center;
-}
-.rotate-card {
-  max-width: 320px;
-  display: flex; flex-direction: column; align-items: center; gap: 14px;
-}
-.rotate-icon {
-  font-size: 56px;
-  display: inline-block;
-  animation: rotateHint 1.8s ease-in-out infinite;
-}
-@keyframes rotateHint {
-  0%, 20% { transform: rotate(0deg); }
-  55%, 80% { transform: rotate(-90deg); }
-  100% { transform: rotate(0deg); }
-}
-.rotate-card h2 {
-  font-size: 22px; font-weight: 900; letter-spacing: 0.06em; color: var(--cyan);
-}
-.rotate-card p {
-  font-size: 14px; line-height: 1.45; color: var(--muted);
-}
-.rotate-skip {
-  background: none; border: none; color: var(--muted);
-  font-size: 12px; text-decoration: underline; cursor: pointer; padding: 6px;
-}
-@media (orientation: portrait) and (pointer: coarse) {
-  .rotate-prompt:not(.dismissed) { display: flex; }
 }
 
 /* Landscape Mobile Tuning (phone held sideways) */

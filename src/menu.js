@@ -508,27 +508,5 @@ export function setupMobileControls(ui, callbacks) {
     callbacks.onPause();
   }, { passive: false });
 
-  // Rotate-to-landscape prompt controls
-  const rotatePrompt = document.getElementById("rotatePrompt");
-  const rotateLockBtn = document.getElementById("rotateLockBtn");
-  const rotateDismissBtn = document.getElementById("rotateDismissBtn");
-
-  rotateLockBtn?.addEventListener("click", async () => {
-    try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      }
-      if (screen.orientation && screen.orientation.lock) {
-        await screen.orientation.lock("landscape");
-      }
-    } catch (_) {
-      // Orientation lock isn't supported on all browsers (e.g. iOS Safari)
-    }
-  });
-
-  rotateDismissBtn?.addEventListener("click", () => {
-    rotatePrompt?.classList.add("dismissed");
-  });
-
   return touchState;
 }
